@@ -18,6 +18,7 @@ Load what you need. Do not dump a folder.
 |---|---|---|
 | 0-ask | `skills/sparklogs-ask/SKILL.md` | Default. Conversation with the data. May go deep. No report template. |
 | 0-investigate | `skills/sparklogs-investigate/SKILL.md` | User asked for a full investigation or accepted the offer. Written cited summary. |
+| 0-fleet-report | `skills/sparklogs-fleet-report/SKILL.md` | User asked for a fleet report. Fetches `guides/fleet-report.md` and `guides/fleet-report-templates.md` through `sparklogs_guide`. It cites no package file, so it carries no corpus copy. |
 | 1a | `playbooks/<name>.md` | Symptom recipe. Ask may open it as a recipe. Investigate walks it. |
 | 1b | `themes/<name>.md` | Domain (feeds that join) without a canned playbook, or the playbook pointed here. |
 | 2 | `feeds/<id>/<artifact>.md` | After a `subsource` or theme pointer. README, then the artifact you need. |

@@ -12,7 +12,7 @@ Answer this question from SparkLogs telemetry. This is a conversation with the d
 
 No output template. No WHAT WAS NOT CHECKED catalog. Go as deep as the question needs. Follow-ups expected.
 
-`sparklogs-investigate` is a cited system-condition summary with findings; offer when they want a written report. `sparklogs-analyze-cause` only after a summary exists.
+`sparklogs-investigate` is a cited system-condition summary with findings; offer when they want a written report. `sparklogs-analyze-cause` only after a summary exists. `sparklogs-fleet-report` writes a reviewed report across a fleet; hand off when they ask for a full fleet report. Answer quick fleet questions here, and run a full fleet sweep only when the user asks for one.
 
 ## Investigation discipline
 

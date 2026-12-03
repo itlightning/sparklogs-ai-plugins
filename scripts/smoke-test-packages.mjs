@@ -20,6 +20,8 @@ const checks = [
   'plugins/codex/sparklogs/skills/sparklogs-ask/references/guides/lql-reference.md',
   'plugins/generic/sparklogs/plugin.json',
   'plugins/generic/sparklogs/skills/sparklogs-analyze-cause/SKILL.md',
+  'plugins/claude/sparklogs/skills/sparklogs-fleet-report/SKILL.md',
+  'plugins/codex/sparklogs/skills/sparklogs-fleet-report/SKILL.md',
   'CONTRIBUTING.md',
   'SECURITY.md',
   'docs/install/claude.md',

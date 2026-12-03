@@ -11,7 +11,7 @@ Default auth is SparkLogs OAuth (browser sign-in).
   For Claude Teams and Enterprises, additional configuration is required:
   [Connect SparkLogs](https://sparklogs.com/docs/it-fleet-intelligence/connect#claude-team).
 - **Codex**: skills and the SparkLogs MCP server.
-  Skills are invoked as `$sparklogs:sparklogs-ask`, `$sparklogs:sparklogs-investigate`, and `$sparklogs:sparklogs-analyze-cause`, or just ask in plain language.
+  Skills are invoked as `$sparklogs:sparklogs-ask`, `$sparklogs:sparklogs-investigate`, `$sparklogs:sparklogs-analyze-cause`, and `$sparklogs:sparklogs-fleet-report`, or just ask in plain language.
   [Install guide](install/codex.md).
 - **Cursor**: skills, commands, subagents, rules, and the SparkLogs MCP server.
   [Install guide](install/cursor.md).

@@ -20,6 +20,7 @@ tools:
   - describe_tables
   - query_table
   - sparklogs_guide
+  - fleet_sweep
   - describe_api_operations
   - call_api_read
   - call_api_write
@@ -168,6 +169,12 @@ cols:
   - meta.device_url
   - meta.device_url_template
   - reported_hostname
+  # find_org_or_device org rows: live devices over the org's subtree.
+  - agents
+  # find_org_or_device agent rows: the operating system as the device reports it.
+  - host_os_product_name
+  - host_os_display_version
+  - host_os_edition_id
   - rows_cached
   - rows_matched
   - rows_returned
@@ -460,6 +467,23 @@ values:
     - severity_lowered
   episode_end_reason:
     - no_longer_applicable
+  # sparklogs.data.services[].service_class (fields/topic-services.md).
+  service_class:
+    - backup
+    - edr_av
+    - database
+    - mail
+    - directory
+    - virtualization
+    - profiles
+    - rmm
+    - platform
+    - web_server
+    - vpn
+    - remote_access
+    - printing
+    - siem
+    - licensing
   network_adapter_class:
     - physical
     - not_present

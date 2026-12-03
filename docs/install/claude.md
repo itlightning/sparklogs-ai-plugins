@@ -22,7 +22,7 @@ For Claude Teams and Enterprises, additional configuration is required: [Connect
 
 3. When Claude prompts, sign in to SparkLogs in the browser (OAuth).
 
-4. Try it. Ask a question about a monitored host (the `sparklogs-ask` skill). Ask for a cited report when you want `sparklogs-investigate`. Cause hypotheses: `sparklogs-analyze-cause` after a summary exists.
+4. Try it. Ask a question about a monitored host (the `sparklogs-ask` skill). Ask for a cited report when you want `sparklogs-investigate`. Cause hypotheses: `sparklogs-analyze-cause` after a summary exists. A reviewed report across clients: `sparklogs-fleet-report`.
 
    Follow-up commands (Claude Code namespaces the filename, so these look doubled):
 
