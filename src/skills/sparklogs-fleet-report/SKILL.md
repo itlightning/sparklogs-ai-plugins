@@ -8,7 +8,7 @@ description: Reviewed report of what needs attention across an MSP's fleet, from
 Write a fleet report by the method in `guides/fleet-report.md`: its sweep, investigation, review, judge rules, item and report sections.
 `guides/fleet-report-templates.md` holds the HTML and Markdown layouts.
 Both are entries in the SparkLogs guide: read each one whole by calling `sparklogs_guide` (tool) with `op` (arg) set to `read` (value) and `path` (arg) set to the entry's path.
-If the guide cannot be read, write a plain report with these sections in order: scope line, what we could not see, items by severity (critical, worth a look, watch), resolved since the last report, fleet prevalence, and checked with nothing to act on.
+If the guide cannot be read, write a plain report with these sections in order: scope line, what we could not see, items by priority (critical, worth a look, watch), resolved since the last report, fleet prevalence, and checked with nothing to act on.
 Give each item a title, where, window and "since at least" date, what we found, likely cause labeled as analysis, impact, owner and one step to do.
 Sweep with the fleet steps in the SparkLogs server instructions, and judge by these rules: work from aggregate queries, count backup warnings as failures, confirm the current state before calling anything resolved, and list collection gaps under "What we could not see" instead of as items.
 
