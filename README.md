@@ -29,12 +29,15 @@ SparkLogs plugins are available for Claude, Codex, and Cursor. All three install
 
 Each package carries only what its host documents:
 
-| Package | Skills | Commands | Subagents | Rules | MCP config | Reference corpus |
-|---|---|---|---|---|---|---|
-| `plugins/claude/sparklogs` | yes | yes | yes | no | `.mcp.json` | at the package root, cited through `${CLAUDE_PLUGIN_ROOT}` |
-| `plugins/cursor/sparklogs` | yes | yes | yes | yes | `mcp.json` | inside each skill's `references/` |
-| `plugins/codex/sparklogs` | yes | no | no | no | `.mcp.json` | inside each skill's `references/` |
-| `plugins/generic/sparklogs` | yes | no | no | no | `mcp.json` | inside each skill's `references/` |
+| Package | Skills | Commands | Subagents | Rules | MCP config |
+|---|---|---|---|---|---|
+| `plugins/claude/sparklogs` | yes | yes | yes | no | `.mcp.json` |
+| `plugins/cursor/sparklogs` | yes | yes | yes | yes | `mcp.json` |
+| `plugins/codex/sparklogs` | yes | no | no | no | `.mcp.json` |
+| `plugins/generic/sparklogs` | yes | no | no | no | `mcp.json` |
+
+Playbooks and reference material live in the SparkLogs guide, outside the packages.
+The skills cite them by guide path, such as `playbooks/slow-logon.md`, and read them through the MCP server's `sparklogs_guide` tool.
 
 ## Install And Update
 

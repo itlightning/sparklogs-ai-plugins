@@ -9,8 +9,7 @@
 // `path[](a=1 AND b>2)` yields the root `path[]` plus `path[].a` and `path[].b`.
 // In fenced ```lql blocks, `<-` starts an annotation that runs to the end of the line.
 //
-// Vetted means: in the committed list_fields snapshot, declared by the pack harvest, or on
-// the lql_pedagogical list. An object-array root, or a name on lql_families, also passes when
+// Vetted means: in the committed list_fields snapshot or on the lql_pedagogical list. An object-array root, or a name on lql_families, also passes when
 // it prefixes a vetted path.
 
 const KEYWORDS = new Set(['and', 'or', 'not', 'in', 'between']);
@@ -193,36 +192,31 @@ export function pedagogicalMatch(pedagogical, field) {
   return false;
 }
 
-// Returns vet(ref) -> 'live' | 'pack' | 'pedagogical' | 'needs_item' | null.
-export function makeFieldVet({ live, pack, pedagogical, families = new Set(), arrayRoots = new Set() }) {
-  const packCanon = new Set([...pack].map(canonicalField));
+// Returns vet(ref) -> 'live' | 'pedagogical' | 'needs_item' | null.
+export function makeFieldVet({ live, pedagogical, families = new Set(), arrayRoots = new Set() }) {
   const livePrefixes = prefixesOf(live);
-  const packPrefixes = prefixesOf(packCanon);
   return ({ field, arrayRoot }) => {
     const f = canonicalField(field);
     if (pedagogicalMatch(pedagogical, f)) return 'pedagogical';
     if (missingItemMark(field, arrayRoots)) return 'needs_item';
     const prefixOk = arrayRoot || families.has(f);
     if (live.has(f) || (prefixOk && livePrefixes.has(f))) return 'live';
-    if (packCanon.has(f) || (prefixOk && packPrefixes.has(f))) return 'pack';
     return null;
   };
 }
 
 // The hand lists in identifier-sot.yaml must themselves be real.
-export function vetSotLists({ resident, families, live, pack }) {
+export function vetSotLists({ resident, families, live }) {
   const errors = [];
-  const packCanon = new Set([...pack].map(canonicalField));
-  const known = new Set([...live, ...packCanon]);
-  const knownPrefixes = prefixesOf(known);
+  const livePrefixes = prefixesOf(live);
   for (const name of resident) {
-    if (!known.has(canonicalField(name))) {
-      errors.push(`identifier-sot.yaml lql_resident \`${name}\` is in neither the list_fields snapshot nor the pack harvest`);
+    if (!live.has(canonicalField(name))) {
+      errors.push(`identifier-sot.yaml lql_resident \`${name}\` is not in the list_fields snapshot`);
     }
   }
   for (const family of families) {
-    if (!knownPrefixes.has(family)) {
-      errors.push(`identifier-sot.yaml lql_families \`${family}\` prefixes no field in the list_fields snapshot or the pack harvest`);
+    if (!livePrefixes.has(family)) {
+      errors.push(`identifier-sot.yaml lql_families \`${family}\` prefixes no field in the list_fields snapshot`);
     }
   }
   return errors;
@@ -264,7 +258,6 @@ export function proveLqlFieldRefs() {
 
   const vet = makeFieldVet({
     live: parseLiveFields('# header\nevent_id\nsparklogs.data.services[].current_state\nx.b[]\n'),
-    pack: new Set(['win.eventlog.system.tpm_command']),
     pedagogical: ['x.*', 'path.*', 'field'],
     families: new Set(['sparklogs.data']),
     arrayRoots: parseLiveArrayRoots('# header\nevent_id\nsparklogs.data.services[].current_state\nx.b[]\n'),
@@ -277,7 +270,7 @@ export function proveLqlFieldRefs() {
     ['sparklogs.data.services[]', true, 'live'],
     ['sparklogs.data', false, 'live'],
     ['sparklogs.data.services', false, null],
-    ['win.eventlog.system.tpm_command', false, 'pack'],
+    ['win.eventlog.system.tpm_command', false, null],
     ['x.anything.goes', false, 'pedagogical'],
     ['path[].pid', false, 'pedagogical'],
     ['fieldx', false, null],
@@ -290,7 +283,6 @@ export function proveLqlFieldRefs() {
     resident: ['event_id', 'correlation_id'],
     families: ['sparklogs.data', 'sparklogs.error'],
     live: parseLiveFields('event_id\nsparklogs.data.services[].name\n'),
-    pack: new Set(),
   });
   if (sotErrors.length !== 2 || !sotErrors[0].includes('correlation_id') || !sotErrors[1].includes('sparklogs.error')) {
     throw new Error(`sot list vet missed planted entries: ${sotErrors.join('; ')}`);

@@ -4,7 +4,7 @@ Investigation skills for SparkLogs MCP.
 
 ## What is in this package
 
-- `skills/`: `sparklogs-ask`, `sparklogs-investigate`, `sparklogs-analyze-cause`, `sparklogs-fleet-report`, `sparklogs-feedback`. Each skill carries the reference corpus it cites under its own references directory, so a skill resolves its citations without reaching outside its folder.
+- `skills/`: `sparklogs-ask`, `sparklogs-investigate`, `sparklogs-analyze-cause`, `sparklogs-fleet-report`, `sparklogs-feedback`. Each skill carries the files it cites under its own references directory, so it resolves them without reaching outside its folder. Playbooks and reference material come from the SparkLogs guide, which the skills read through the MCP server.
 - `commands/`: `/sparklogs-summary`, `/sparklogs-explain`. Ask, investigate, analyze-cause, fleet-report, and feedback are skills (plain language). Type the command, then the finding or investigation id after it.
 - `agents/`: subagents for pattern enumeration and log summarization.
 - `rules/`: a when-to-use rule, offered on relevance rather than always applied.

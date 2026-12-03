@@ -2,7 +2,7 @@
 
 This repository may contain:
 
-- SparkLogs AI skills, commands, subagents, rules, and public references.
+- SparkLogs AI skills, commands, subagents, rules, and the shared files the skills cite.
 - Host plugin manifests and marketplace metadata.
 - MCP configuration templates that point at SparkLogs-owned endpoints.
 - Public installation, contribution, security, and maintainer docs.
@@ -14,6 +14,7 @@ This repository must not contain:
 - Customer transcripts, customer logs, support tickets, evaluation traces, or golden datasets.
 - Internal design-doc cross-reference maps copied verbatim from private docs.
 - Internal SLOs, pricing strategy, roadmap detail, unreleased feature commitments, or partner-sensitive program notes.
+- SparkLogs guide content: playbooks, themes, guides, and the feed and field reference. Skills cite it by guide path and read it through the guide tool.
 - Secrets, tokens, credentials, private URLs, or screenshots containing customer data.
 - Third-party copyrighted content unless attribution and license requirements are reviewed and added to `NOTICE`.
 

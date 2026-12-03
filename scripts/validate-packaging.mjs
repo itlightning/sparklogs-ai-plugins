@@ -5,7 +5,8 @@
 // whether it merely renders. Each one exists because its absence shipped a defect:
 //   a. an MCP entry with a url and no transport is silently dropped by Claude
 //   b. a {{args}} placeholder no host expands leaves the command body reading as literal mustache
-//   c. a corpus citation that does not resolve from the citing file makes the skill's references dead
+//   c. a skill-shared citation that does not resolve from the citing file is dead, and a guide
+//      citation the render prefixed with a package path names a file no package carries
 //   d. Desktop has no plugin namespace, so command files must start with <plugin>-
 //      (Claude Code then invokes /<plugin>:<plugin>-x). Cursor render must not prefix again.
 //   e. a rules file without frontmatter is ignored by Cursor
@@ -24,20 +25,20 @@ import {
   HOST_LAYOUT,
   METADATA_FILE,
 } from './dist-layout.mjs';
-import { CLAUDE_ROOT_TOKEN, CORPUS_TOPS, isPlaceholderRef } from './host-transforms.mjs';
+import { CORPUS_TOPS, SKILL_SHARED_TOP, isPlaceholderRef } from './host-transforms.mjs';
 
 assertRepoRoot(import.meta);
 
 const ROOT = process.cwd();
 const DIST = path.resolve(ROOT, process.argv[2] ?? 'build/dist');
 
-// Same shape as the render-time citation matcher, widened twice over: to accept the forms the render
-// produces (a ${CLAUDE_PLUGIN_ROOT} anchor, a run of ../, a references/ hop), and to accept the forms
-// the render CANNOT produce (./ and src/ prefixes). The second group is the point: a prefixed citation
-// is invisible to the rewriter, so if one reaches a package it must be resolved here or it ships dead.
+// Same shape as the render-time citation matchers, widened to accept every path prefix a citation
+// could carry: the forms the render produces for a skill-shared file (a run of ../, a references/
+// hop) and forms it never produces (./, src/, ${CLAUDE_PLUGIN_ROOT}/). The prefix is captured: a
+// guide citation must ship with none, and a skill-shared citation must resolve with whatever it has.
 const SHIPPED_REF_RE = new RegExp(
-  '(?<![\\w./$-])(?:\\$\\{CLAUDE_PLUGIN_ROOT\\}/|(?:\\.{1,2}/)+|src/|references/)?'
-  + `(?:${CORPUS_TOPS.join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
+  '(?<![\\w./$-])(\\$\\{CLAUDE_PLUGIN_ROOT\\}/|(?:\\.{1,2}/)+|src/|references/)?'
+  + `(${[...CORPUS_TOPS, SKILL_SHARED_TOP].join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
   'g',
 );
 
@@ -106,9 +107,13 @@ async function checkNoMustacheArgs() {
   }
 }
 
-/** c. Every corpus citation in shipped markdown resolves to a real file from the citing directory. */
-async function checkCorpusRefsResolve() {
-  let checked = 0;
+/**
+ * c. A guide citation ships exactly as written, with no path prefix: the reader passes it to the
+ * guide tool. A skill-shared citation resolves to a real file from the citing directory.
+ */
+async function checkCitations() {
+  let guide = 0;
+  let shared = 0;
   for (const host of HOSTS) {
     const base = pkgBase(host);
     if (!await exists(base)) continue;
@@ -117,25 +122,25 @@ async function checkCorpusRefsResolve() {
       const rel = path.relative(base, file).split(path.sep).join('/');
       const text = await fs.readFile(file, 'utf8');
       for (const match of text.matchAll(SHIPPED_REF_RE)) {
-        const ref = match[0];
-        if (isPlaceholderRef(ref)) continue;
-        checked += 1;
-        const anchored = ref.startsWith(CLAUDE_ROOT_TOKEN);
-        if (anchored && host !== 'claude') {
-          fail(`${host}/${rel}: ${ref} anchors on a Claude token in a non-Claude package`);
+        const [ref, prefix, top] = match;
+        if (top !== SKILL_SHARED_TOP) {
+          guide += 1;
+          if (prefix) fail(`${host}/${rel}: guide citation ${ref} carries a package path; cite the guide path as written`);
           continue;
         }
-        const target = anchored
-          ? path.join(base, ref.slice(`${CLAUDE_ROOT_TOKEN}/`.length))
-          : path.join(path.dirname(file), ref);
+        if (isPlaceholderRef(ref)) continue;
+        shared += 1;
+        const target = path.join(path.dirname(file), ref);
         if (!await exists(target)) {
           fail(`${host}/${rel}: ${ref} does not resolve (looked for ${path.relative(base, target)})`);
         }
       }
     }
   }
-  if (checked === 0) fail('corpus citation check matched nothing; the matcher is broken');
-  return checked;
+  if (guide === 0 || shared === 0) {
+    fail(`citation check matched ${guide} guide and ${shared} skill-shared citations; the matcher is broken`);
+  }
+  return { guide, shared };
 }
 
 // A package is host-specific, so its prose must be too. Each rule names the host property that makes
@@ -301,7 +306,7 @@ function checkClaudeCli() {
 if (!await exists(DIST)) throw new Error(`Rendered directory does not exist: ${DIST}`);
 await checkMcpTransport();
 await checkNoMustacheArgs();
-const refCount = await checkCorpusRefsResolve();
+const refCount = await checkCitations();
 await checkHostProse();
 await checkCommandNames();
 await checkCursorRules();
@@ -313,4 +318,4 @@ if (failures.length > 0) {
   console.error(`Packaging validation failed:\n  ${failures.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`Packaging validation passed (${refCount} corpus citations resolved)`);
+console.log(`Packaging validation passed (${refCount.shared} skill-shared citations resolved, ${refCount.guide} guide citations unprefixed)`);

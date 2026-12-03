@@ -4,7 +4,7 @@ Investigation skills for SparkLogs MCP.
 
 ## What is in this package
 
-- `skills/`: `sparklogs-ask`, `sparklogs-investigate`, `sparklogs-analyze-cause`, `sparklogs-fleet-report`, `sparklogs-feedback`. Each skill carries the reference corpus it cites under its own references directory.
+- `skills/`: `sparklogs-ask`, `sparklogs-investigate`, `sparklogs-analyze-cause`, `sparklogs-fleet-report`, `sparklogs-feedback`. Each skill carries the files it cites under its own references directory. Playbooks and reference material come from the SparkLogs guide, which the skills read through the MCP server.
 - `.codex-plugin/plugin.json`: the plugin manifest.
 - `.mcp.json`: the SparkLogs MCP server, named `sparklogs` (OAuth).
 

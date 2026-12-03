@@ -9,7 +9,6 @@ import {
   BRAND_ASSETS,
   HOSTS,
   HOST_LAYOUT,
-  MAINTAINER_ONLY,
   MAX_DIST_BYTES,
   MAX_PACKAGE_BYTES,
   METADATA_FILE,
@@ -18,8 +17,7 @@ import {
   oversize,
   unexpectedDistPaths,
 } from './dist-layout.mjs';
-import { MODULES } from './generated-references.config.mjs';
-import { AUTHORING_FRONTMATTER_KEYS, parseFrontmatter } from './skill-indexes.mjs';
+import { parseFrontmatter } from './frontmatter.mjs';
 import { KEEP_TAGS } from './host-transforms.mjs';
 import {
   leftoverAuthoringTags,
@@ -131,9 +129,6 @@ async function validatePackage(host) {
       packageBytes += stat.size;
       const ext = path.extname(file);
       const name = path.basename(file);
-      if (MAINTAINER_ONLY.has(name)) {
-        throw new Error(`${host} package ships a maintainer-only build input: ${relative}`);
-      }
       const classified = classifyPackageRel(relative);
       if (!classified.ok) throw new Error(`${host}: ${classified.reason}`);
       if (!ALLOWED_NAMES.has(name) && !ALLOWED_EXTS.has(ext)) throw new Error(`Unexpected rendered file type: ${relative}`);
@@ -147,13 +142,6 @@ async function validatePackage(host) {
   for (const asset of BRAND_ASSETS) {
     if (!await exists(path.join(ROOT, ASSETS_DIR, asset))) throw new Error(`Missing source asset ${ASSETS_DIR}/${asset}`);
     if (!await exists(path.join(base, 'assets', asset))) throw new Error(`${host} missing rendered asset ${asset}`);
-  }
-  const feedProbe = path.join(base, 'skills', 'sparklogs-ask', 'references', 'feeds', 'win.eventlog.security', 'README.md');
-  if (!await exists(feedProbe)) {
-    throw new Error(`${host} missing ${path.relative(base, feedProbe)}`);
-  }
-  if (await exists(path.join(base, 'generated'))) {
-    throw new Error(`${host} still ships generated/; use feeds/`);
   }
   const layout = HOST_LAYOUT[host];
   for (const [tree, shipped] of [
@@ -205,7 +193,6 @@ async function validatePackage(host) {
 
 async function validateShippedMarkdown(host, base) {
   const markerHits = [];
-  const authoringHits = [];
   const yamlHits = [];
   const leftoverHits = [];
   const keepKinds = new Set();
@@ -217,11 +204,8 @@ async function validateShippedMarkdown(host, base) {
       leftoverHits.push(`${relative}: ${hit}`);
     }
     for (const kind of keepTagKindsFound(text)) keepKinds.add(kind);
-    if (/BEGIN GENERATED|END GENERATED|HOSTVARIANT|confirmed with data|core-block:/.test(text)) markerHits.push(relative);
-    const { data } = parseFrontmatter(text, `${host}:${relative}`);
-    for (const key of Object.keys(data)) {
-      if (AUTHORING_FRONTMATTER_KEYS.has(key)) authoringHits.push(`${relative} key ${key}`);
-    }
+    if (/BEGIN GENERATED|END GENERATED|HOSTVARIANT|core-block:/.test(text)) markerHits.push(relative);
+    parseFrontmatter(text, `${host}:${relative}`);
     if (text.startsWith('---\n')) {
       const end = text.indexOf('\n---\n', 4);
       if (end >= 0) {
@@ -240,10 +224,7 @@ async function validateShippedMarkdown(host, base) {
     }
   });
   if (markerHits.length) {
-    throw new Error(`${host} shipped authoring markers (GENERATED, HOSTVARIANT or data-confirmed):\n  ${markerHits.join('\n  ')}`);
-  }
-  if (authoringHits.length) {
-    throw new Error(`${host} shipped authoring frontmatter:\n  ${authoringHits.join('\n  ')}`);
+    throw new Error(`${host} shipped authoring markers (GENERATED, HOSTVARIANT or core-block):\n  ${markerHits.join('\n  ')}`);
   }
   if (yamlHits.length) {
     throw new Error(`frontmatter fails strict YAML parse:\n  ${yamlHits.join('\n  ')}`);
@@ -254,22 +235,6 @@ async function validateShippedMarkdown(host, base) {
   for (const need of KEEP_TAGS) {
     if (!keepKinds.has(need)) {
       throw new Error(`${host} missing kept identifier tag (${need}); empty scan is not a pass`);
-    }
-  }
-  for (const skill of ['sparklogs-ask', 'sparklogs-investigate', 'sparklogs-analyze-cause']) {
-    const text = await fs.readFile(path.join(base, 'skills', skill, 'SKILL.md'), 'utf8');
-    // analyze-cause reasons from a prior summary and reaches feeds through the router guide.
-    for (const id of skill === 'sparklogs-analyze-cause' ? [] : MODULES) {
-      if (!text.includes(`feeds/${id}/`)) {
-        throw new Error(`${host} ${skill} missing generated feed ${id}`);
-      }
-    }
-    if (skill === 'sparklogs-analyze-cause') {
-      if (text.includes('playbooks/windows-vss.md')) {
-        throw new Error(`${host} ${skill} should not carry the playbook table`);
-      }
-    } else if (!text.includes('playbooks/windows-vss.md')) {
-      throw new Error(`${host} ${skill} missing generated playbook table`);
     }
   }
 }

@@ -1,13 +1,12 @@
 // Copyright (C) 2026 IT Lightning, LLC. All rights reserved.
 // See LICENSE.
 
-// Source markdown is written once, in one canonical dialect, and rewritten per host at render time.
-// Two things differ between hosts and neither can be expressed portably in the source text:
+// Source markdown is written once, in one canonical dialect, and rewritten at render time.
 //
-//  1. Corpus paths. Source prose cites `guides/x.md`, `playbooks/x.md`, `themes/x.md`, `feeds/<id>/`
-//     as if the reader stood at the package root. Skill markdown is rewritten to paths under that
-//     skill's references/ subtree (all hosts, including Claude). Commands, agents, and other
-//     package-root markdown on Claude use ${CLAUDE_PLUGIN_ROOT}.
+//  1. Citations. `guides/x.md`, `playbooks/x.md`, `themes/x.md`, `feeds/<id>/` and `fields/x.md` name
+//     entries in the SparkLogs guide, read through the guide tool: they ship exactly as written.
+//     `skill-shared/x.md` names a file under src/skill-shared/ that ships inside each citing skill,
+//     so skill markdown is rewritten to a path under that skill's references/skill-shared/.
 //  2. Command invocation. Claude namespaces a plugin command as /sparklogs:<filename-stem>.
 //     Remaining commands are named sparklogs-explain / sparklogs-summary so Desktop's
 //     unscoped picker matches skill naming; Claude Code therefore shows
@@ -17,7 +16,7 @@
 // Source stays single-source: no host dialect is hand-written into src/.
 
 import path from 'node:path';
-import { shipMarkdown } from './skill-indexes.mjs';
+import { shipMarkdown } from './frontmatter.mjs';
 
 // Identifier tags on prose backticks (lint rules in identifier-tags.mjs). Render keeps the KEEP_TAGS
 // annotation and drops the STRIP_TAGS one, leaving the plain backticked identifier.
@@ -35,7 +34,7 @@ export function stripAuthoringTags(text) {
 }
 
 // A line that opens or closes a fenced code block. Every markdown scan here toggles on it, so
-// lint, render and the guide corpus agree on what is code.
+// lint and render agree on what is code.
 const FENCE_LINE = /^(```|~~~)/;
 
 export function isFenceLine(line) {
@@ -44,34 +43,40 @@ export function isFenceLine(line) {
 
 /**
  * The host-independent part of rendering one shipped markdown file: authoring frontmatter and
- * markers out, authoring tags stripped, the host-variant arm kept. Per-host corpus-path and command
- * rewrites apply on top of this.
+ * markers out, authoring tags stripped, the host-variant arm kept. The skill-shared path and
+ * per-host command rewrites apply on top of this.
  */
 export function renderSharedMarkdown(text, file, { commands }) {
   return applyHostVariants(stripAuthoringTags(shipMarkdown(text, file)), { commands }, file);
 }
 
+// The top-level directories of the SparkLogs guide. A citation under one of them is a guide entry.
 export const CORPUS_TOPS = ['guides', 'playbooks', 'themes', 'feeds', 'fields'];
+export const SKILL_SHARED_TOP = 'skill-shared';
 
-// A corpus citation ends at a `.md` file or a directory slash. Bounding the tail that way keeps a
-// trailing sentence period out of the match, which an open character class would swallow.
-// `<id>`-style segments are citations too: the reader substitutes the id and follows the path, so
-// the host prefix has to be on them as well.
-const CORPUS_REF_RE = new RegExp(
-  `(?<![\\w./$-])(?:${CORPUS_TOPS.join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
-  'g',
-);
+// A citation ends at a `.md` file or a directory slash. Bounding the tail that way keeps a trailing
+// sentence period out of the match, which an open character class would swallow. `<id>`-style
+// segments are citations too: the reader substitutes the id and follows the path.
+function citationRe(tops) {
+  return new RegExp(
+    `(?<![\\w./$-])(?:${tops.join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
+    'g',
+  );
+}
+
+const CORPUS_REF_RE = citationRe(CORPUS_TOPS);
+const SKILL_SHARED_REF_RE = citationRe([SKILL_SHARED_TOP]);
 
 /** A citation with a `<placeholder>` segment names a shape, not a file, so it cannot be resolved. */
 export function isPlaceholderRef(ref) {
   return ref.includes('<');
 }
 
-// One canonical citation shape in source: package-root relative, no leading ./ or ../ and no src/.
-// Any other shape slips past the citation matcher's left boundary, so it is never rewritten for a
-// host and never resolved by the packaging gate: it ships dead and green. Refuse it at the source.
+// One canonical citation shape in source: no leading ./ or ../ and no src/. Any other shape slips
+// past the matchers' left boundary: a skill-shared citation is never rewritten or resolved and ships
+// dead, and a guide citation is miscounted by the check that every cited entry is served. Refuse it.
 export const NONCANONICAL_REF_RE = new RegExp(
-  `(?<![\\w$-])(?:\\.{1,2}/|src/)+(?:${CORPUS_TOPS.join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
+  `(?<![\\w$-])(?:\\.{1,2}/|src/)+(?:${[...CORPUS_TOPS, SKILL_SHARED_TOP].join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
   'g',
 );
 
@@ -103,8 +108,6 @@ export function applyHostVariants(text, capabilities, file = 'markdown') {
 
 const COMMAND_RE = /\/sparklogs:([a-z][a-z-]*)/g;
 
-export const CLAUDE_ROOT_TOKEN = '${CLAUDE_PLUGIN_ROOT}';
-
 // Cursor command argument substitution is not documented, so the rendered body must read correctly
 // whether or not the host injects the invocation's free text. This phrase does.
 export const CURSOR_ARGUMENT_TEXT = 'the request text provided with this command.';
@@ -113,17 +116,16 @@ export function listCorpusRefs(text) {
   return [...text.matchAll(CORPUS_REF_RE)].map((match) => match[0]);
 }
 
-/** Claude: cite the corpus from the plugin root, which the host expands in plugin markdown. */
-export function rewriteCorpusForClaude(text) {
-  return text.replace(CORPUS_REF_RE, (ref) => `${CLAUDE_ROOT_TOKEN}/${ref}`);
+export function listSkillSharedRefs(text) {
+  return [...text.matchAll(SKILL_SHARED_REF_RE)].map((match) => match[0]);
 }
 
 /**
- * Every other host: the corpus is materialized under the citing skill's references/ subtree, so the
- * citation becomes a path relative to the directory the citing file sits in.
+ * A skill-shared file ships under the citing skill's references/ subtree, so the citation becomes a
+ * path relative to the directory the citing file sits in. Guide citations are left as written.
  */
-export function rewriteCorpusRelative(text, fileDirPkgRel, referencesDirPkgRel) {
-  return text.replace(CORPUS_REF_RE, (ref) => {
+export function rewriteSkillSharedRelative(text, fileDirPkgRel, referencesDirPkgRel) {
+  return text.replace(SKILL_SHARED_REF_RE, (ref) => {
     const target = path.posix.join(referencesDirPkgRel, ref);
     return path.posix.relative(fileDirPkgRel, target) + (ref.endsWith('/') ? '/' : '');
   });
@@ -155,55 +157,44 @@ function expectEqual(actual, expected, label) {
 
 export function proveHostTransforms() {
   expectEqual(
-    rewriteCorpusForClaude('See `guides/lql-reference.md` first.'),
-    'See `${CLAUDE_PLUGIN_ROOT}/guides/lql-reference.md` first.',
-    'claude rewrite of a guide citation',
+    rewriteSkillSharedRelative(
+      'See `skill-shared/writing-voice.md` and `guides/lql-reference.md`.',
+      'skills/sparklogs-ask',
+      'skills/sparklogs-ask/references',
+    ),
+    'See `references/skill-shared/writing-voice.md` and `guides/lql-reference.md`.',
+    'skill-shared rewrite from a SKILL.md leaves the guide citation as written',
   );
   expectEqual(
-    rewriteCorpusForClaude('Feed docs live in `feeds/win.eventlog.security/`.'),
-    'Feed docs live in `${CLAUDE_PLUGIN_ROOT}/feeds/win.eventlog.security/`.',
-    'claude rewrite of a feed directory citation',
+    rewriteSkillSharedRelative(
+      'See `skill-shared/writing-voice.md`.',
+      'skills/sparklogs-ask/references',
+      'skills/sparklogs-ask/references',
+    ),
+    'See `skill-shared/writing-voice.md`.',
+    'skill-shared rewrite from a skill-local reference',
+  );
+  expectEqual(
+    rewriteSkillSharedRelative(
+      'See `skill-shared/writing-voice.md`.',
+      'skills/sparklogs-ask/references/skill-shared',
+      'skills/sparklogs-ask/references',
+    ),
+    'See `writing-voice.md`.',
+    'skill-shared rewrite from another skill-shared file',
   );
   // The tail bound must stop at .md so the sentence period survives.
   expectEqual(
-    rewriteCorpusForClaude('Read themes/endpoint-protection.md. Then stop.'),
-    'Read ${CLAUDE_PLUGIN_ROOT}/themes/endpoint-protection.md. Then stop.',
-    'claude rewrite leaves the sentence period alone',
-  );
-  // Already-anchored text must not be anchored twice.
-  expectEqual(
-    rewriteCorpusForClaude('${CLAUDE_PLUGIN_ROOT}/guides/lql-reference.md'),
-    '${CLAUDE_PLUGIN_ROOT}/guides/lql-reference.md',
-    'claude rewrite is idempotent',
+    listSkillSharedRefs('Read skill-shared/writing-voice.md. Then stop.').join(','),
+    'skill-shared/writing-voice.md',
+    'skill-shared listing leaves the sentence period alone',
   );
   // A directory name that merely ends in a corpus word is not a citation.
+  const nonCitations = 'skills/sparklogs-ask/SKILL.md and myguides/x.md and my-skill-shared/x.md';
   expectEqual(
-    rewriteCorpusForClaude('skills/sparklogs-ask/SKILL.md and myguides/x.md'),
-    'skills/sparklogs-ask/SKILL.md and myguides/x.md',
-    'claude rewrite ignores non-citations',
-  );
-  expectEqual(
-    rewriteCorpusRelative('See `guides/lql-reference.md`.', 'skills/sparklogs-ask', 'skills/sparklogs-ask/references'),
-    'See `references/guides/lql-reference.md`.',
-    'relative rewrite from a SKILL.md',
-  );
-  expectEqual(
-    rewriteCorpusRelative(
-      'See `feeds/win.eventlog.system/fields.md`.',
-      'skills/sparklogs-ask/references/themes',
-      'skills/sparklogs-ask/references',
-    ),
-    'See `../feeds/win.eventlog.system/fields.md`.',
-    'relative rewrite from a materialized theme',
-  );
-  expectEqual(
-    rewriteCorpusRelative(
-      'See `playbooks/backup-failure.md`.',
-      'skills/sparklogs-ask/references/feeds/win.eventlog.system',
-      'skills/sparklogs-ask/references',
-    ),
-    'See `../../playbooks/backup-failure.md`.',
-    'relative rewrite from a materialized feed artifact',
+    [...listCorpusRefs(nonCitations), ...listSkillSharedRefs(nonCitations)].join(','),
+    '',
+    'citation listing ignores non-citations',
   );
   expectEqual(
     rewriteCommandsForCursor('Offer `/sparklogs:sparklogs-explain` next.'),
@@ -220,11 +211,6 @@ export function proveHostTransforms() {
     `Investigate: ${CURSOR_ARGUMENT_TEXT}`,
     'cursor argument rewrite',
   );
-  expectEqual(
-    rewriteCorpusForClaude('Open `feeds/<id>/reasons.md`.'),
-    'Open `${CLAUDE_PLUGIN_ROOT}/feeds/<id>/reasons.md`.',
-    'claude rewrite of a placeholder citation',
-  );
   const refs = listCorpusRefs('`guides/a.md` `feeds/win.x/` `themes/b.md` `feeds/<id>/`');
   expectEqual(
     refs.join(','),
@@ -234,15 +220,17 @@ export function proveHostTransforms() {
   if (isPlaceholderRef('guides/a.md') || !isPlaceholderRef('feeds/<id>/')) {
     throw new Error('placeholder detection misfired');
   }
-  // A prefixed citation is invisible to the rewriter, which is exactly why it must be refused.
+  // A prefixed citation is invisible to the matchers, which is exactly why it must be refused.
   expectEqual(
-    rewriteCorpusForClaude('See `./guides/lql-reference.md` and `src/feeds/win.x/`.'),
-    'See `./guides/lql-reference.md` and `src/feeds/win.x/`.',
-    'prefixed citations are outside the rewriter',
+    listCorpusRefs('See `./guides/lql-reference.md` and `src/feeds/win.x/`.').join(','),
+    '',
+    'prefixed citations are outside the matcher',
   );
   expectEqual(
-    listNoncanonicalRefs('a `./guides/a.md` b `../themes/b.md` c `src/feeds/win.x/` d `guides/ok.md`').join(','),
-    './guides/a.md,../themes/b.md,src/feeds/win.x/',
+    listNoncanonicalRefs(
+      'a `./guides/a.md` b `../themes/b.md` c `src/feeds/win.x/` d `guides/ok.md` e `./skill-shared/v.md`',
+    ).join(','),
+    './guides/a.md,../themes/b.md,src/feeds/win.x/,./skill-shared/v.md',
     'noncanonical citation detection',
   );
   const variant = '<!-- BEGIN HOSTVARIANT:commands -->\nslash form\n<!-- ELSE HOSTVARIANT:commands -->\nskill form\n<!-- END HOSTVARIANT:commands -->\n';

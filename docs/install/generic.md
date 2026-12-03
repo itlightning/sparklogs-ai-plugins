@@ -11,7 +11,7 @@ On the repository **`dist`** branch, the neutral package lives at:
 It includes:
 
 - `plugin.json`: the Agent Plugins v1 manifest (`$schema` plus plugin identity).
-- `skills/`: Agent Skills (`SKILL.md` files). Each skill carries the reference corpus it cites under its own references directory, so a skill folder is self-contained.
+- `skills/`: Agent Skills (`SKILL.md` files). Each skill carries the files it cites under its own references directory, so a skill folder is self-contained. Playbooks and reference material come from the SparkLogs guide, which the skills read through the MCP server.
 - `assets/`: brand assets.
 - `mcp.json`: the SparkLogs MCP server, transport `streamable-http`. Hosts find it at the plugin root by convention.
 

@@ -20,13 +20,14 @@ yarn run smoke
 
 Use `yarn run <script>` consistently. This project is Yarn-only.
 
-Identifier-tag lint (`lint-identifier-tags.mjs`) checks `(value)` / `(LQL)` tokens against **committed** `src/feeds/` (same as CI). To lint against a sibling `sparklogs-source-library` checkout while authoring ahead of sync, set `SPARKLOGS_IDENTIFIER_SOT_INCLUDE_LIBRARY=1`. The same script vets every LQL field name in ```` ```lql ```` blocks and `(LQL)` spans (see `docs/maintainer-guide.md`).
+Identifier-tag lint (`lint-identifier-tags.mjs`) checks each tagged name against `scripts/identifier-sot.yaml` and the `list_fields` snapshot in `scripts/fixtures/lql-live-fields.txt`. The same script vets every LQL field name in ```` ```lql ```` blocks and `(LQL)` spans (see `docs/identifier-names.md`).
 
 ## Layout
 
-Published plugin content lives under `src/` (`skills/`, `commands/`, `agents/`, `rules/`, `themes/`, `feeds/`, `playbooks/`, `guides/`, `assets/`, `metadata/`).
+Published plugin content lives under `src/` (`skills/`, `skill-shared/`, `commands/`, `agents/`, `rules/`, `assets/`, `metadata/`).
 Skill-local templates stay in `src/skills/<skill>/references/`.
-Shared guides are real files in `src/guides/`, cited as package-root `guides/...`.
+A file more than one skill needs lives in `src/skill-shared/` and is cited as `skill-shared/<file>`; each citing skill ships its own copy.
+Playbooks, themes, guides and the feed and field reference are entries in the SparkLogs guide, which is not in this repository: cite one by its guide path, such as `playbooks/slow-logon.md` or `guides/lql-reference.md`, with no `./`, `../` or `src/` prefix. Skills read them through the MCP server's `sparklogs_guide` tool.
 
 ## DCO Sign-Off
 
