@@ -43,7 +43,7 @@ Funnel, scope, LQL errors: `guides/mcp-tool-decision-tree.md`, `guides/scope-res
 
 ## Where to look
 
-Paths such as `playbooks/slow-logon.md`, `guides/lql-reference.md` and `feeds/<id>/reasons.md` name entries in the SparkLogs guide: read one by passing its path to `sparklogs_guide` (tool). Open an entry when the step needs it; do not preload the guide. If the guide cannot be read, say so and work from the tools and the server's instructions.
+Paths such as `playbooks/slow-logon.md`, `guides/lql-reference.md` and `feeds/<id>/reasons.md` name entries in the SparkLogs guide: to read one, call `sparklogs_guide` (tool) with `op` (arg) set to `read` (value) and `path` (arg) set to that path. Open an entry when the step needs it. Do not preload the guide. If the guide cannot be read, say so and work from the tools and the server's instructions.
 
 - To match a symptom to a playbook, read the index `playbooks/playbooks.md` first. Playbooks are incomplete recipes: empty recipe LQL means widen per `guides/common-mistakes.md` (**Treating a playbook as the event catalog**).
 - The index of themes (domain context) and feeds, with how much of each to read: `guides/reference-navigation.md`.

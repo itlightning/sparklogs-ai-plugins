@@ -25,7 +25,7 @@ import {
   HOST_LAYOUT,
   METADATA_FILE,
 } from './dist-layout.mjs';
-import { CORPUS_TOPS, SKILL_SHARED_TOP, isPlaceholderRef } from './host-transforms.mjs';
+import { CORPUS_TOPS, SKILL_SHARED_TOP, citationRe, isPlaceholderRef } from './host-transforms.mjs';
 
 assertRepoRoot(import.meta);
 
@@ -36,10 +36,9 @@ const DIST = path.resolve(ROOT, process.argv[2] ?? 'build/dist');
 // could carry: the forms the render produces for a skill-shared file (a run of ../, a references/
 // hop) and forms it never produces (./, src/, ${CLAUDE_PLUGIN_ROOT}/). The prefix is captured: a
 // guide citation must ship with none, and a skill-shared citation must resolve with whatever it has.
-const SHIPPED_REF_RE = new RegExp(
-  '(?<![\\w./$-])(\\$\\{CLAUDE_PLUGIN_ROOT\\}/|(?:\\.{1,2}/)+|src/|references/)?'
-  + `(${[...CORPUS_TOPS, SKILL_SHARED_TOP].join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
-  'g',
+const SHIPPED_REF_RE = citationRe(
+  [...CORPUS_TOPS, SKILL_SHARED_TOP],
+  '(\\$\\{CLAUDE_PLUGIN_ROOT\\}/|(?:\\.{1,2}/)+|src/|references/)?',
 );
 
 // A backticked token in a README that names a file rather than a command or a shell variable.

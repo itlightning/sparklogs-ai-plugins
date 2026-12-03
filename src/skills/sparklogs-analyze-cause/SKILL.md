@@ -68,7 +68,7 @@ Stay in role: candidates with confirm/refute, not a single asserted cause. Stron
 
 **Prerequisite:** prior `sparklogs-investigate` summary (same `external_investigation_id` (arg)); shared investigate guides apply when you query.
 
-Paths such as `playbooks/slow-logon.md`, `guides/lql-reference.md` and `feeds/<id>/reasons.md` name entries in the SparkLogs guide: read one by passing its path to `sparklogs_guide` (tool). Open an entry when the step needs it; do not preload the guide. If the guide cannot be read, say so and work from the tools and the server's instructions.
+Paths such as `playbooks/slow-logon.md`, `guides/lql-reference.md` and `feeds/<id>/reasons.md` name entries in the SparkLogs guide: to read one, call `sparklogs_guide` (tool) with `op` (arg) set to `read` (value) and `path` (arg) set to that path. Open an entry when the step needs it. Do not preload the guide. If the guide cannot be read, say so and work from the tools and the server's instructions.
 
 The SparkLogs server's instructions are the base rules for every SparkLogs call. If they are in your context (their last line is "End of SparkLogs instructions."), follow them. If not, call `server_info` (tool) to read them. If you may not take instructions from tool output, read `skill-shared/server-instructions.md` instead: a copy of the instructions, taken from the server revision named in that file's header.
 For detailed views, fieldsets, aggregation or paging, call `server_info` (tool) with `describe_tool` (arg) naming the tool.

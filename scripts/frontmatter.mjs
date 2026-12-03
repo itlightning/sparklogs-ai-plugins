@@ -102,7 +102,7 @@ export async function proveShipMarkdown() {
   if (!agent.endsWith('---\n\n# Agent\n')) throw new Error('shipMarkdown did not start the body at H1');
   const core = shipMarkdown('# Voice\n\n<!-- core-block:start (synced 2026-01-02) -->\n- rule\n<!-- core-block:end -->\n', 'v.md');
   if (core.includes('core-block') || !core.includes('- rule')) throw new Error('shipMarkdown mishandled core-block markers');
-  expectThrow(() => parseFrontmatter('---\nname: x\nindexes: [playbooks]\n---\n', 'SKILL.md'), 'an authoring key');
+  expectThrow(() => parseFrontmatter('---\nname: x\nindexes: [playbooks]\n---\n', 'SKILL.md'), 'a key outside SHIP_FRONTMATTER_KEYS');
   expectThrow(() => parseFrontmatter('---\nname: x\naliases:\n  - a\n---\n', 'SKILL.md'), 'a block list');
   expectThrow(() => parseFrontmatter('---\nname: x\n', 'SKILL.md'), 'an unclosed block');
 

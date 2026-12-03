@@ -26,6 +26,8 @@ tools:
   - call_api_destructive
 
 args:
+  - op
+  - path
   - describe_tool
   - include_instructions
   - include_changes
@@ -391,6 +393,9 @@ lql_families:
 
 # Small closed vocabs, by the tool field or concept they belong to.
 values:
+  # `sparklogs_guide` `op` values the skills name.
+  guide_ops:
+    - read
   # `subsource` values: the feed ids the skills name.
   feeds:
     - sparklogs.agent.log

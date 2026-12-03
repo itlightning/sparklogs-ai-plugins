@@ -57,14 +57,15 @@ export const SKILL_SHARED_TOP = 'skill-shared';
 // A citation ends at a `.md` file or a directory slash. Bounding the tail that way keeps a trailing
 // sentence period out of the match, which an open character class would swallow. `<id>`-style
 // segments are citations too: the reader substitutes the id and follows the path.
-function citationRe(tops) {
+// prefix is a regex source matched between the left boundary and the top directory; the top
+// directory is always a capture group.
+export function citationRe(tops, prefix = '') {
   return new RegExp(
-    `(?<![\\w./$-])(?:${tops.join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
+    `(?<![\\w./$-])${prefix}(${tops.join('|')})/[A-Za-z0-9<][A-Za-z0-9._/<>-]*?(?:\\.md|/)(?![\\w-])`,
     'g',
   );
 }
 
-const CORPUS_REF_RE = citationRe(CORPUS_TOPS);
 const SKILL_SHARED_REF_RE = citationRe([SKILL_SHARED_TOP]);
 
 /** A citation with a `<placeholder>` segment names a shape, not a file, so it cannot be resolved. */
@@ -111,10 +112,6 @@ const COMMAND_RE = /\/sparklogs:([a-z][a-z-]*)/g;
 // Cursor command argument substitution is not documented, so the rendered body must read correctly
 // whether or not the host injects the invocation's free text. This phrase does.
 export const CURSOR_ARGUMENT_TEXT = 'the request text provided with this command.';
-
-export function listCorpusRefs(text) {
-  return [...text.matchAll(CORPUS_REF_RE)].map((match) => match[0]);
-}
 
 export function listSkillSharedRefs(text) {
   return [...text.matchAll(SKILL_SHARED_REF_RE)].map((match) => match[0]);
@@ -189,10 +186,9 @@ export function proveHostTransforms() {
     'skill-shared/writing-voice.md',
     'skill-shared listing leaves the sentence period alone',
   );
-  // A directory name that merely ends in a corpus word is not a citation.
-  const nonCitations = 'skills/sparklogs-ask/SKILL.md and myguides/x.md and my-skill-shared/x.md';
+  // A directory name that merely ends in the top name is not a citation.
   expectEqual(
-    [...listCorpusRefs(nonCitations), ...listSkillSharedRefs(nonCitations)].join(','),
+    listSkillSharedRefs('skills/sparklogs-ask/SKILL.md and my-skill-shared/x.md').join(','),
     '',
     'citation listing ignores non-citations',
   );
@@ -211,21 +207,9 @@ export function proveHostTransforms() {
     `Investigate: ${CURSOR_ARGUMENT_TEXT}`,
     'cursor argument rewrite',
   );
-  const refs = listCorpusRefs('`guides/a.md` `feeds/win.x/` `themes/b.md` `feeds/<id>/`');
-  expectEqual(
-    refs.join(','),
-    'guides/a.md,feeds/win.x/,themes/b.md,feeds/<id>/',
-    'corpus reference listing',
-  );
   if (isPlaceholderRef('guides/a.md') || !isPlaceholderRef('feeds/<id>/')) {
     throw new Error('placeholder detection misfired');
   }
-  // A prefixed citation is invisible to the matchers, which is exactly why it must be refused.
-  expectEqual(
-    listCorpusRefs('See `./guides/lql-reference.md` and `src/feeds/win.x/`.').join(','),
-    '',
-    'prefixed citations are outside the matcher',
-  );
   expectEqual(
     listNoncanonicalRefs(
       'a `./guides/a.md` b `../themes/b.md` c `src/feeds/win.x/` d `guides/ok.md` e `./skill-shared/v.md`',
