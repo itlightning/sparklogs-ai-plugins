@@ -24,7 +24,7 @@ Before any step that changes a system, ask.
 ### 2. You choose the AI and shape how it works
 
 The skills are open source, so a team can read what the AI is told, change it to fit their process, and contribute what they learn.
-The playbooks and reference the skills read come from the SparkLogs guide, and anyone connected can read any entry with the guide tool.
+The playbooks and reference the skills read come from the SparkLogs guide, so new playbooks and reason updates reach your AI without a plugin update.
 
 ## You can check every answer
 
