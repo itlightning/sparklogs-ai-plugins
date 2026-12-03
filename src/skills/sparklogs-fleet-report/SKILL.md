@@ -29,6 +29,8 @@ With no instructions, the report covers everything the user can see, every secti
 5. Review the draft items adversarially, in a fresh context when your harness can start one, otherwise as a separate pass of your own.
 6. Apply the review's corrections and write the report from the Fleet Report Templates guide, in the format the user asked for.
 
+The report is the run's final output. Wait for every investigation and the review to return before you finish, even when they run in the background.
+
 ## Roles
 
 - Sweeper: runs the sweep and proposes candidates with the numbers behind them.
