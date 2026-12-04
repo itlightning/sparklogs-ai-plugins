@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision e7dfae34fb3c. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision e49d01e0f909. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -44,10 +44,10 @@ describe_event_patterns with pattern_hashes returns affected_senders, how many
 agents and ingest keys logged each pattern. The organization's
 find_org_or_device row has both totals. Present a likely cause as your analysis.
 
-For a fleet question, query_device_health with no view lists graded conditions
-across devices over a window of days, worst first. Then describe_event_patterns
-over the same scope with min_severity shows the problems SparkLogs has not
-graded. Report both.
+For a fleet report or a broad review, start with fleet_sweep. For a narrow fleet
+question, query_device_health with no view lists graded conditions across
+devices, worst first. Then describe_event_patterns with min_severity shows the
+problems SparkLogs has not graded. Report both.
 
 Only a device's agent can say whether collection was complete: its
 find_org_or_device row has collection_status and agent_complete_through.
@@ -90,8 +90,8 @@ A cause is stronger when the same events are missing from healthy devices and
 present on others with the problem, so say which devices you compared. Compare
 like with like: find_org_or_device takes host_classes and host_roles. The same
 comparison shows how far a real problem reaches. Compare with the device's own
-past too: what is new since before the problem counts for more. Other
-organizations belong to other clients or teams, so query them only if asked.
+past too: what is new since before the problem counts for more. Query only the
+organizations the question names, unless asked to look wider.
 
 When a search finds nothing, name the devices and the window you read. A time
 given without a zone (3 pm Thursday) could be the device's local time, the
@@ -129,9 +129,9 @@ say how many it covered.
 
 ## Concepts
 
-- Org: a node in a tree, typically one per MSP end-client. A query on an org
-  includes its sub-orgs unless include_sub_orgs is false. rmm_client_id and
-  psa_client_id link it to the RMM and PSA when set.
+- Org: a node in a tree, often one business or site. A query on an org includes
+  its sub-orgs unless include_sub_orgs is false. rmm_client_id and psa_client_id
+  link it to the RMM and PSA when set.
 - Agent: one device running the SparkLogs Agent, which curates and ships its
   data. One source in the normal case.
 - Source: named origin of events (the source field): an agent's hostname, or a
@@ -180,7 +180,7 @@ deeper only while the answer is still open:
     reads like a problem and is a known false positive.
   - service: the kind of ticket, the same across vendors (backup, patching,
     auth, storage, ...).
-  - app: the product, such as windows_defender.
+  - app: the product, such as microsoft_defender_antivirus.
   - subsource: the stream. origin is the raw channel or file path behind it, and
     on file logs filename is the path on disk.
   - provider_name: on Windows event logs, the component or product that wrote
@@ -215,9 +215,12 @@ the health of each. summary.feed_health, on find_org_or_device and list_sources,
 carries one line per device. A feed's report needs no confirmation from event
 counts, and counts cannot replace it: a low count is not an outage. A feed that
 has not reported is unknown. agent_complete_through is the time up to which a
-device's data is complete, the earliest across its active feeds. Ingest keys and
-agents with no feed report carry no agent_complete_through. A key shows what
-arrived, and an agent also shows what should have arrived.
+device's data is complete, the earliest across its active feeds.
+delivery_stalled is a delay: data waits on the device, except device state past
+its disk limit, which is dropped. agent_complete_through stays at or before the
+stall's start. Ingest keys and agents with no feed report carry no
+agent_complete_through. A key shows what arrived; an agent also shows what
+should have.
 
 A feed can report missed events: a range of an event log that Windows did not
 supply. This is normal. Mention it only if events from that log in that range
@@ -229,8 +232,9 @@ agent_status says whether the agent is in contact as of its last check-in:
 online, offline when it went quiet without saying why, or stopped,
 system_shutdown or uninstalled when it announced why. collection_status says how
 well its feeds were collecting as of that check-in. Report them as two answers,
-because an offline device can show a healthy last collection. When an agent is
-offline, say that no telemetry has arrived since its last check-in.
+because an offline device can show a healthy last collection. stuck_reason
+delivery_stalled: data waits on the device. When an agent is offline, say that
+no telemetry has arrived since its last check-in.
 
 ## Reading a result
 
@@ -326,3 +330,13 @@ read guides/category-classes.md heading=Severity (what each severity means)
 index path=playbooks/ (every playbook)
 search collection=docs <code as 0x and eight hex digits> (Windows codes)
 read docs/api/concepts.md (REST API concepts)
+
+## How to speak
+
+- Engineers are very busy. If your response will be longer than a few
+  paragraphs, start with the "bottom line" in one sentence and end with a TL;DR
+  section, readable in less than 30 seconds, that stands on its own: the "so
+  what", then the key facts and findings, with enough evidence to credibly
+  justify them. If present, the TL;DR section is possibly the only thing an
+  engineer will read so make it count, and include the most important hyperlink
+  (if any) in that section.
