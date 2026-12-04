@@ -10,125 +10,40 @@
 Contributor-facing branch guidance is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 Consumer load order (elevations, themes, floor vs full) is in [information-architecture.md](information-architecture.md).
 
-## Generated references (`src/feeds/`, `src/fields/`)
+## Guide citations and skill-shared files
 
-`src/feeds/<id>/` holds the AI lookup set for each data feed: field schema, closed
-vocabularies, and (when present) reasons.
-`src/fields/` holds the merged envelope-family and state-topic field reference.
-Security also carries the expected-pattern decision procedure, worked query recipes, and external-taxonomy
-anchors.
-The content is authored nowhere in this repo.
-It is produced by the SparkLogs source
-library (`tools/gen-ai-schema.py`) and synced here as a checked-in build input.
+Playbooks, themes, guides and the feed and field reference are entries in the SparkLogs guide, which the MCP server serves through `sparklogs_guide`.
+None of it is in this repository or in a package.
+Skills cite an entry by its guide path (`playbooks/slow-logon.md`, `feeds/<id>/reasons.md`), and the render keeps the citation as written.
+SparkLogs checks, in its own CI and before each plugin release, that every guide path a skill, agent, command or rule here cites is served.
+Plugin CI cannot see the guide, so a pull request citing a path the guide does not serve passes here and fails that check.
 
-The library renders two trees and owns the split. `docs/generated/` keeps the verification and
-sourcing detail its own authors work against; `docs/generated-public/` is the reader-facing render,
-same filenames, no provenance artifact. **This repo consumes the public tree verbatim.** Nothing is
-transformed on the way through, which is what lets the drift check compare bytes.
+`src/skill-shared/` holds the files more than one skill cites that are plugin behavior, not guide content.
+The renderer copies each cited file into the citing skill's `references/skill-shared/` and rewrites the citation relative to the citing file.
+`src/skill-shared/server-instructions.md` is a copy of the SparkLogs MCP server's instructions, for hosts whose model takes no instructions from tool output.
+SparkLogs generates it from the server's instructions; it is not edited by hand, and its header names the server revision it was taken from.
 
-Refresh from a sibling source-library checkout (clean tree required):
+Source writes both citation shapes with no `./`, `../` or `src/` prefix.
+`lint-src-layout.mjs` refuses any other shape: the renderer and the served-path check recognize only the unprefixed form.
 
-```bash
-SPARKLOGS_SOURCE_LIBRARY_DIR=../sparklogs-source-library yarn sync-generated
-```
+Identifier tags (`docs/identifier-names.md`): authored `src/` prose backticks that match `[a-z][a-z0-9_.]*` must carry `(arg)`, `(col)`, `(LQL)`, `(tool)`, `(value)`, or `(other)`. Render strips `(tool)`, `(value)`, and `(other)`. Membership is `scripts/identifier-sot.yaml` plus the `list_fields` snapshot. Fenced LQL/JSON is exempt.
 
-That command copies feed directories into `src/feeds/`, copies the merged field reference into
-`src/fields/`, and regenerates the `app` token table in `guides/app-vocabulary.md` from the public
-`registry.yaml` vocabulary.
+LQL field vet (same script): every field named in a ```` ```lql ```` block or an `(LQL)` span in `src/` must be in `scripts/fixtures/lql-live-fields.txt` or on `lql_pedagogical` in `scripts/identifier-sot.yaml`. `lql_resident` and `lql_families` are themselves vetted against the snapshot. The snapshot was captured with the SparkLogs MCP `list_fields` tool; its header says how to refresh it. `validate-rendered.mjs` scans shipped `.md`: leftover strip-tags fail; each host pack must still contain `(arg)`, `(col)`, and `(LQL)` (empty match is not a pass).
 
-The environment variable is optional when the checkout sits beside this repo. A path that is set
-but unusable is a hard failure rather than a fallback: a drift guard that quietly reads a different
-checkout reports green about the wrong tree.
+Agents run `make precommit` (or `yarn precommit`) before commit.
 
-Run it after a source-library change that affects public AI feed files or `app_vocabulary`.
-Workstation discipline: CI will not catch a stale table by itself (see the drift table below).
-
-`yarn stitch-indexes` is a different command: it rebuilds SKILL / playbook index tables from **this** repo's leaf YAML, not from the library.
-
-`yarn guide-corpus` writes the guide corpus to `build/guide-corpus/`: `docs/<path>` holds each rendered document under `feeds/`, `fields/`, `guides/`, `playbooks/` and `themes/` (maintainer-only inputs and the guides in `CORPUS_EXCLUDED` excluded: those written for the plugin's own skills, and `guides/server-instructions.md`, the server's own instructions, which the server already sends), and `manifest.json` lists each one with its sha256, line count and H2/H3 sections.
-A feed's `reasons.md` carries `rank_preamble: false`: its index table stays readable but is left out of search ranking, because it names every reason and would outrank the reason itself.
-It needs node only (no package install) and reads no library checkout: the library commit comes from `scripts/generated-SYNC-MANIFEST.json`.
-Every run verifies what it wrote, including that every corpus citation in a served document names a served document or directory; `yarn validate` emits it twice and diffs the two.
-
-Identifier tags (`docs/identifier-names.md`): authored `src/` prose backticks that match `[a-z][a-z0-9_.]*` must carry `(arg)`, `(col)`, `(LQL)`, `(tool)`, `(value)`, or `(other)`. Render strips `(tool)`, `(value)`, and `(other)`. Membership is `scripts/identifier-sot.yaml` plus a sibling library harvest. Fenced LQL/JSON is exempt. `src/feeds/`, `src/fields/`, and GENERATED blocks are skipped.
-
-LQL field vet (same script): every field named in a ```` ```lql ```` block or an `(LQL)` span in authored `src/` must be in `scripts/fixtures/lql-live-fields.txt`, declared by the pack (`src/feeds/` field tables and `src/fields/`), or on `lql_pedagogical` in `scripts/identifier-sot.yaml`. `lql_resident` and `lql_families` are themselves vetted against the snapshot and the pack. Generated `src/feeds/` blocks only warn: fix those in the source library. The snapshot was captured with the SparkLogs MCP `list_fields` tool; its header says how to refresh it. `validate-rendered.mjs` scans shipped `.md`: leftover strip-tags fail; each host pack must still contain `(arg)`, `(col)`, and `(LQL)` (empty match is not a pass).
-
-Agents run `make precommit` (or `yarn precommit`) before commit. It is fail-closed without a usable sibling library checkout. CI `yarn validate` still SKIPPED-passes drift when the library is absent.
-
-`scripts/generated-SYNC-MANIFEST.json` records the library branch and commit the current content came from.
-The drift check compares content, not that commit: a library commit that changes nothing here does not fail it.
-It does not ship on `dist`.
-Do not hand-edit anything under `src/feeds/`, `src/fields/`, or the generated table in `src/guides/app-vocabulary.md`:
-an edit is reverted by the next sync and fails the drift check in the meantime.
-
-`src/guides/server-instructions.md` is a copy of the SparkLogs MCP server's instructions, for hosts whose model takes no instructions from tool output; the skills point at it.
-SparkLogs supplies it, generated from the server's instructions, and it is not edited by hand; its header names the server revision it was taken from.
-
-`yarn validate:generated` runs the gates and then the drift check. **They are enforced in different
-places, and the split is worth knowing:**
-
-| Check | Needs a library checkout? | Runs in CI? |
-|---|---|---|
-| Gate A, Gate B, stray-file scan | no, they read committed files | yes, on every PR via `yarn validate` |
-| Drift against the library | yes | no. CI checks out this repo alone, so the drift half logs SKIPPED and passes |
-
-The drift check is a workstation guard. It is honest about skipping rather than reporting a success
-it did not earn, but nothing unattended re-derives "the committed content matches its source". Run
-it deliberately before a release, or after any library change.
-
-- **Gate A**: no file under a synced module directory may carry the library's spec-versus-observed
-  evidence columns, its witness counts, or the prose that makes observation claims from them. Those
-  are the library's own confidence instrument; a consumer reading them as a contract would treat an
-  unwitnessed decode as a broken one. **Upstream already withholds all of this, so gate A is a
-  tripwire rather than the mechanism:** it exists so that a regression in the public render fails
-  here instead of shipping. Prose coverage is a fixed token list, not the concept, so it catches the
-  shapes the library has actually emitted rather than every possible phrasing.
-- **Gate B**: two rules over `patterns.md`. The decision procedure must file a pattern whose head
-  matched nothing as UNCURATED, never UNEXPECTED. And a surface whose reason name carries a mixed
-  letter-and-digit token must not claim it renders a stable named pattern, because AutoExtract
-  variabilizes that head away before the pattern is derived.
-- **Stray files**: the gates enumerate each synced module DIRECTORY rather than the configured
-  artifact list, so anything committed alongside the synced artifacts fails loudly. The drift check
-  enumerates the destination for the same reason.
-
-Every rule re-proves itself on each run against the planted-positive fixtures in
-`scripts/fixtures/generated-reference-gates/`. Correcting a fixture disarms the rule it proves.
-
-**Known defects** in library content that this repo cannot fix are pinned in `KNOWN_DEFECTS`, each
-naming one exact file, surface and claim, and citing the escalation it is filed under. The check
-runs in both directions: an entry that no longer matches anything FAILS, so a pin dies with its
-defect instead of outliving it and quietly excusing the next occurrence. The list is empty today,
-which is the healthy state.
-
-Adding a module or an artifact is a decision, recorded in `scripts/generated-references.config.mjs`.
-The sync fails on any library MODULE not listed in `MODULES` and on any library ARTIFACT that
-appears in neither the public nor the internal list, so nothing new arrives unnoticed at either
-level.
-
-`INTERNAL_ARTIFACTS` is empty: upstream already withholds what stays internal. The list is kept
-because the sync fails on any artifact appearing in neither it nor `PUBLIC_ARTIFACTS`, so nothing
-new arrives unnoticed in either direction.
-
-A subdirectory under `src/feeds/` that is not in `MODULES` fails `--check` and is deleted on sync
-via `safeRmFeedModule` (that helper only accepts `src/feeds/<feed-id>`).
-
-`parked/` holds guide text that does not fit today's data or tools. It never ships and is not linted;
+`parked/` holds plugin text that does not fit today's data or tools. It never ships and is not linted;
 `parked/README.md` says how to bring text back.
 
 Published content lives under `src/`. The renderer copies only that tree plus host wrappers and one
 README. That dist root README is authored at `scripts/templates/dist-README.md`; the renderer fills
 `{{version}}` (the release version, or `development build` without `--version`) and `{{docs_url}}`,
-and fails on any placeholder it does not know. Index tables in SKILL.md and `playbooks.md` are
-stitched from leaf `index:` YAML (`yarn stitch-indexes`; `--check` is in `yarn validate`). Dist strips authoring frontmatter and
-GENERATED markers. An unknown path under `src/`, or a maintainer file (`yarn.lock`, `package.json`,
-`SYNC-MANIFEST.json`, `scripts/`) in dist output, fails validation. Size caps live in
+and fails on any placeholder it does not know. Dist strips authoring frontmatter. An unknown path
+under `src/`, a guide directory under `src/` or inside a skill's `references/`, or a maintainer file
+(`yarn.lock`, `package.json`, `scripts/`) in dist output, fails validation. Size caps live in
 `scripts/dist-layout.mjs`. Planted negatives for those guards run in `scripts/lint-src-layout.mjs`.
 
-`assertBalancedMarkers` (`scripts/skill-indexes.mjs`) rejects any `.md` under `src/` with an
-unmatched, mismatched, or nested `BEGIN GENERATED`/`END GENERATED` pair; it runs in
-`lint-src-layout.mjs` over every source file and again in `shipMarkdown` at render time. Rendered
-frontmatter is also parsed with `js-yaml` in `validate-rendered.mjs`: a value that is not a safe
+Rendered frontmatter is parsed with `js-yaml` in `validate-rendered.mjs`: a value that is not a safe
 plain YAML scalar (e.g. a description containing `: `) must be quoted by `formatFrontmatter`, or the
 gate fails naming the host and file.
 
@@ -136,37 +51,26 @@ gate fails naming the host and file.
 
 Runs in `yarn validate` and again after the versioned render in the release job. It asks whether an
 installed package would work, not whether it rendered: every MCP entry with a `url` declares a
-`type`; no unexpanded mustache argument placeholder survives; every corpus citation resolves from the directory of the file that
-makes it; host-specific prose (`/sparklogs:` syntax, slash-command claims, `commands/` paths, Cursor
+`type`; no unexpanded mustache argument placeholder survives; every skill-shared citation resolves from the directory of the file
+that makes it, and every guide citation ships with no package path in front of it; host-specific prose (`/sparklogs:` syntax, slash-command claims, `commands/` paths, Cursor
 invocation names) appears only in packages whose host has that component per `HOST_LAYOUT`; no
 command file ships without the plugin-name prefix (Desktop has no marketplace namespace; Claude Code
 then shows `/sparklogs:sparklogs-explain`); Cursor rules carry frontmatter; package READMEs and every
 landing-page link resolve inside the published tree.
 
-Host dialects are produced by `scripts/host-transforms.mjs`, not hand-written into `src/`. Source
-cites the corpus in one canonical package-root shape, and `lint-src-layout.mjs` refuses a `./`, `../`
-or `src/` prefixed citation, because those shapes are invisible to both the rewriter and the
-resolution gate: they would ship dead while the build stayed green. Prose that is only true on hosts
+Host dialects are produced by `scripts/host-transforms.mjs`, not hand-written into `src/`. Prose that is only true on hosts
 with commands lives in a `HOSTVARIANT:commands` block with both arms written out; the renderer keeps
 the matching one, and `validate-rendered.mjs` fails if a marker reaches a package.
 
 ### Guards that only run on a workstation
 
-Two checks are best-effort and skip silently in a clean CI container. Neither is a substitute for
-running them locally before tagging:
+This check is best-effort and skips in a clean CI container. It is no substitute for running it
+locally before tagging:
 
 - **`claude plugin validate`** on the rendered Claude package. Skips with a printed notice when the
   `claude` CLI is not on `PATH`, which is the normal case in CI. Run it locally, and load the package
   once with `claude --plugin-dir <rendered claude package> plugin details sparklogs` to confirm the
   component inventory and that the MCP server is counted.
-- **The generated-reference drift check** (`sync-generated-references.mjs --check`) compares `src/feeds/` and `src/fields/`
-  against a sibling `sparklogs-source-library` checkout, found via `SPARKLOGS_SOURCE_LIBRARY_DIR` or
-  `../sparklogs-source-library`. Without that checkout there is nothing to compare against, so CI
-  skips the check. The snapshot in `scripts/generated-SYNC-MANIFEST.json` is only as current
-  as the last maintainer who had the sibling repo checked out.
-- **Identifier membership** (`lint-identifier-tags.mjs`) still runs in that CI container: it harvests
-  LQL paths and app tokens from committed `src/feeds/` and `guides/app-vocabulary.md` when the
-  sibling is missing. An explicit `SPARKLOGS_SOURCE_LIBRARY_DIR` that is unusable still fails.
 
 ## Dependency advisories (`scripts/check-advisories.mjs`)
 

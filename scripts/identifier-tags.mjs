@@ -9,15 +9,13 @@
 //   (value) closed-vocab token stripped on render
 //   (other) syntax/pedagogy   stripped on render
 //
-// Fenced code is exempt. Generated reference trees and GENERATED blocks are skipped.
+// Fenced code is exempt.
 // LQL field names in ```lql blocks and (LQL) spans are vetted separately (lqlRefsInMarkdown).
-// Membership: each tag must match scripts/identifier-sot.yaml plus library harvest
-// (committed src/feeds + app-vocabulary.md when the sibling library is absent).
+// Membership: each tag must match scripts/identifier-sot.yaml plus the list_fields snapshot.
 // (other) cannot launder a product identifier or a dotted path.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { DATA_CONFIRMED_MARKER_RE, GENERATED_BLOCK_RE } from './skill-indexes.mjs';
 import {
   LIVE_FIELDS_FILE,
   loadIdentifierSot,
@@ -45,14 +43,12 @@ import {
 const TAG_ALT = [...ALL_TAGS].join('|');
 const BACKTICK_RE = new RegExp('`(' + IDENTIFIER_BODY + ')`(?: \\((' + TAG_ALT + ')\\))?', 'g');
 
-// Split markdown into lintable prose vs skipped regions (fences, GENERATED).
+// Split markdown into lintable prose vs fenced code.
 // fences: each fenced block's info string and body as [start, end) offsets into text.
 export function proseRanges(text) {
-  GENERATED_BLOCK_RE.lastIndex = 0;
-  const withoutGenerated = text.replace(GENERATED_BLOCK_RE, (block) => ' '.repeat(block.length));
   const ranges = [];
   const fences = [];
-  const lines = withoutGenerated.split('\n');
+  const lines = text.split('\n');
   let offset = 0;
   let fence = null;
   let start = 0;
@@ -73,7 +69,7 @@ export function proseRanges(text) {
     offset += lineLen;
   }
   if (!fence && offset > start) ranges.push([start, offset]);
-  return { text: withoutGenerated, ranges, fences };
+  return { text, ranges, fences };
 }
 
 export function inRanges(index, ranges) {
@@ -81,17 +77,6 @@ export function inRanges(index, ranges) {
     if (index >= a && index < b) return true;
   }
   return false;
-}
-
-function skipRel(rel) {
-  const n = rel.replaceAll('\\', '/');
-  return n.startsWith('src/feeds/') || n.includes('/feeds/')
-    || n.startsWith('src/fields/') || n.includes('/fields/');
-}
-
-// Playbooks carry the recipe, not tool-call plumbing: tool input names belong in the tool guides.
-function isPlaybook(file) {
-  return file.replaceAll('\\', '/').startsWith('src/playbooks/');
 }
 
 function bodyStartOf(text) {
@@ -118,10 +103,6 @@ export function lintMarkdown(text, file, sot) {
     }
     if (!ALL_TAGS.has(tag)) {
       errors.push(`${file}: unknown tag (${tag}) on \`${body}\``);
-      continue;
-    }
-    if (tag === 'arg' && isPlaybook(file)) {
-      errors.push(`${file}: tool input \`${body}\` (arg) in a playbook; say it in plain words and leave call details to the tool guides`);
       continue;
     }
     const hits = setsContaining(sot, body);
@@ -183,10 +164,6 @@ export function proveIdentifierTags() {
   if (!english.some((e) => e.includes('untagged `pattern_hash`'))) {
     throw new Error('english parenthetical was parsed as a tag');
   }
-  const argPlaybook = lintMarkdown('pass `lql` (arg)', 'src/playbooks/t.md', sot);
-  if (!argPlaybook.some((e) => e.includes('in a playbook'))) throw new Error('(arg) in a playbook not caught');
-  const argGuide = lintMarkdown('pass `lql` (arg)', 'src/guides/t.md', sot);
-  if (argGuide.length) throw new Error(`(arg) in a guide should pass: ${argGuide.join('; ')}`);
   const otherOk = lintMarkdown('operator `in` (other)', 't.md', sot);
   if (otherOk.length) throw new Error(`in (other) should pass: ${otherOk.join('; ')}`);
   const otherCol = lintMarkdown('launder `reason` (other)', 't.md', sot);
@@ -199,10 +176,6 @@ export function proveIdentifierTags() {
   }
   const unknownLql = lintMarkdown('nope `not_a_field` (LQL)', 't.md', sot);
   if (!unknownLql.some((e) => e.includes('not_a_field'))) throw new Error('unknown LQL not caught');
-  const inventory = 'Prose `query_raw_events`\n<!-- BEGIN GENERATED INVENTORY -->\n### `win.eventlog.security`\n<!-- END GENERATED INVENTORY -->\n';
-  const ierr = lintMarkdown(inventory, 't.md', sot);
-  if (!ierr.some((e) => e.includes('untagged `query_raw_events`'))) throw new Error('prose outside inventory not caught');
-  if (ierr.some((e) => e.includes('win.eventlog.security'))) throw new Error('linted generated inventory');
   if (!lqlMember({ lql: new Set(), families: new Set(['sparklogs.episode']) }, 'sparklogs.episode.*')) {
     throw new Error('family glob not accepted');
   }
@@ -285,7 +258,6 @@ export async function lintSrcTree(root, { fixSafe = false, sot: given } = {}) {
   const sot = given ?? await loadIdentifierSot(root);
   const errors = [];
   for (const { rel, full } of await srcMarkdownFiles(root)) {
-    if (skipRel(rel)) continue;
     let text = await fs.readFile(full, 'utf8');
     if (fixSafe) {
       const next = applySafeTags(text, sot);
@@ -317,15 +289,14 @@ function lineIndex(text) {
 }
 
 // LQL field references in one markdown file, each with its 1-based line: every line of a
-// ```lql block (of every fenced block when allFences, for generated trees with no info
-// string) and every `...` (LQL) prose span.
-export function lqlRefsInMarkdown(text, { allFences = false } = {}) {
+// ```lql block and every `...` (LQL) prose span.
+export function lqlRefsInMarkdown(text) {
   const { text: masked, ranges, fences } = proseRanges(text);
   const bodyStart = bodyStartOf(text);
   const lineOf = lineIndex(text);
   const refs = [];
   for (const fence of fences) {
-    if (!allFences && fence.info !== 'lql') continue;
+    if (fence.info !== 'lql') continue;
     let at = fence.body[0];
     for (const line of masked.slice(fence.body[0], fence.body[1]).split('\n')) {
       for (const ref of extractLqlFields(stripAnnotation(line))) refs.push({ ...ref, line: lineOf(at) });
@@ -341,94 +312,35 @@ export function lqlRefsInMarkdown(text, { allFences = false } = {}) {
   return refs;
 }
 
-// Hand-written src/ fails on an unvetted LQL field; generated src/feeds/ only warns (its
-// fix belongs in the source library). packOnly: vetted by the pack alone, field -> places.
 export async function vetLqlFieldsInTree(root, sot) {
   const vet = makeFieldVet({
-    live: sot.live, pack: sot.packLql, pedagogical: sot.pedagogical, families: new Set(sot.familyList),
-    arrayRoots: sot.arrayRoots,
+    live: sot.live, pedagogical: sot.pedagogical, families: new Set(sot.familyList), arrayRoots: sot.arrayRoots,
   });
-  const errors = vetSotLists({
-    resident: sot.resident, families: sot.familyList, live: sot.live, pack: sot.packLql,
-  });
-  const warnings = [];
-  const packOnly = new Map();
+  const errors = vetSotLists({ resident: sot.resident, families: sot.familyList, live: sot.live });
   for (const { rel, full } of await srcMarkdownFiles(root)) {
-    if (rel.includes('/fields/')) continue;
-    const generated = skipRel(rel);
     const text = await fs.readFile(full, 'utf8');
-    for (const ref of lqlRefsInMarkdown(text, { allFences: generated })) {
+    for (const ref of lqlRefsInMarkdown(text)) {
       const where = `${rel}:${ref.line}`;
       const verdict = vet(ref);
       if (verdict === 'needs_item') {
-        const msg = `${where}: LQL field \`${ref.field}\` is inside an array in ${LIVE_FIELDS_FILE}: write it with the item grammar (path[](leaf=...) or path[].leaf); without [] it matches nothing`;
-        (generated ? warnings : errors).push(msg);
+        errors.push(`${where}: LQL field \`${ref.field}\` is inside an array in ${LIVE_FIELDS_FILE}: write it with the item grammar (path[](leaf=...) or path[].leaf); without [] it matches nothing`);
       } else if (verdict === null) {
-        const msg = `${where}: LQL field \`${ref.field}\` is not in ${LIVE_FIELDS_FILE}, the pack harvest, or lql_pedagogical`;
-        (generated ? warnings : errors).push(msg);
-      } else if (verdict === 'pack') {
-        const key = canonicalField(ref.field);
-        if (!packOnly.has(key)) packOnly.set(key, []);
-        packOnly.get(key).push(where);
+        errors.push(`${where}: LQL field \`${ref.field}\` is not in ${LIVE_FIELDS_FILE} or lql_pedagogical`);
       }
     }
   }
-  return { errors, warnings, packOnly };
-}
-
-// A playbook query naming a raw event id (`event_id = 4625`, `event_id in (33, 58)`) is a claim
-// that Windows logs that id; it must carry a data-confirmed marker on the line after its fence.
-const RAW_EVENT_ID_RE = /\bevent_id\s*(?:=|in\b)\s*\(?\s*\d/;
-
-export function unmarkedEventIdQueries(text) {
-  const { text: masked, fences } = proseRanges(text);
-  const lineOf = lineIndex(text);
-  const hits = [];
-  for (const fence of fences) {
-    if (fence.info !== 'lql') continue;
-    const body = masked.slice(fence.body[0], fence.body[1]);
-    if (!body.split('\n').some((line) => RAW_EVENT_ID_RE.test(stripAnnotation(line)))) continue;
-    const afterClose = text.indexOf('\n', fence.body[1]);
-    const next = afterClose < 0 ? '' : text.slice(afterClose + 1).split('\n', 1)[0];
-    if (!DATA_CONFIRMED_MARKER_RE.test(next)) hits.push(lineOf(fence.body[0]));
-  }
-  return hits;
-}
-
-export async function unmarkedEventIdQueriesInPlaybooks(root) {
-  const errors = [];
-  for (const { rel, full } of await srcMarkdownFiles(root)) {
-    if (!rel.startsWith('src/playbooks/')) continue;
-    for (const line of unmarkedEventIdQueries(await fs.readFile(full, 'utf8'))) {
-      errors.push(`${rel}:${line}: query names a raw event_id with no "<!-- confirmed with data on YYYY-MM-DD -->" line after its fence`);
-    }
-  }
   return errors;
-}
-
-export function proveUnmarkedEventIdQueries() {
-  const marked = '```lql\nevent_id = 1\n```\n<!-- confirmed with data on 2026-01-02 -->\n';
-  const unmarked = '```lql\nsource = x AND event_id in (33, 58)\n```\n\nText.\n';
-  const noId = '```lql\nsparklogs.reason = x\n```\n';
-  const noted = '```lql\nsource = x   <- event_id = 7 is not the filter\n```\n';
-  if (unmarkedEventIdQueries(marked).length !== 0) throw new Error('event_id gate flagged a marked query');
-  if (unmarkedEventIdQueries(unmarked).length !== 1) throw new Error('event_id gate missed an unmarked query');
-  if (unmarkedEventIdQueries(noId).length !== 0) throw new Error('event_id gate flagged a query with no event_id');
-  if (unmarkedEventIdQueries(noted).length !== 0) throw new Error('event_id gate read an annotation as the filter');
 }
 
 export function proveLqlRefsInMarkdown() {
   const text = [
     '---', 'name: t', '---',
     'Prose `winlog.event_id = 1` (LQL) and `source` (LQL).',
-    '<!-- BEGIN GENERATED INVENTORY -->', '```lql', 'masked.field = 1', '```', '<!-- END GENERATED INVENTORY -->',
     '```', 'bare.block = 1', '```',
     '```json', '{"json.field": 1}', '```',
     '```lql', 'event_id = 1   <- note.field = 2', '  sparklogs.data.services[](name=x)', '```',
   ].join('\n');
   const got = lqlRefsInMarkdown(text).map((r) => `${r.line}:${r.field}`).join(' ');
-  const want = '17:event_id 18:sparklogs.data.services[] 18:sparklogs.data.services[].name 4:winlog.event_id 4:source';
+  const want = '12:event_id 13:sparklogs.data.services[] 13:sparklogs.data.services[].name 4:winlog.event_id 4:source';
   if (got !== want) throw new Error(`lql refs in markdown: got ${got}, want ${want}`);
-  const all = lqlRefsInMarkdown(text, { allFences: true }).map((r) => r.field);
-  if (!all.includes('bare.block')) throw new Error('allFences did not scan a bare block');
 }

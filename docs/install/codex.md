@@ -1,6 +1,6 @@
 # Install SparkLogs In Codex
 
-The Codex package ships **skills and the MCP server**. Codex exposes each installed skill as `$plugin:skill`, so the SparkLogs workflows are invoked as `$sparklogs:sparklogs-ask`, `$sparklogs:sparklogs-investigate`, and `$sparklogs:sparklogs-analyze-cause`. Asking in plain language works too: "use sparklogs-investigate on SRV-FILE01 this week".
+The Codex package ships **skills and the MCP server**. Codex exposes each installed skill as `$plugin:skill`, so the SparkLogs workflows are invoked as `$sparklogs:sparklogs-ask`, `$sparklogs:sparklogs-investigate`, `$sparklogs:sparklogs-analyze-cause`, and `$sparklogs:sparklogs-fleet-report`. Asking in plain language works too: "use sparklogs-investigate on SRV-FILE01 this week".
 
 ## Install
 

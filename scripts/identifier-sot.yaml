@@ -1,8 +1,7 @@
-# Identifier membership SoT (hand-authored).
-# LQL module paths and reason values are harvested from the sibling library
-# (docs/generated-public). This file is the rest: tools, args, cols, resident
-# LQL, families, and small closed vocabs.
-# Grow a list when docs name a new shipped identifier.
+# Identifier membership SoT (hand-authored): tools, args, cols, resident LQL, families,
+# and the closed-vocabulary values the skills cite. LQL names also pass when they are in
+# scripts/fixtures/lql-live-fields.txt.
+# Grow a list when a skill names a new shipped identifier.
 
 tools:
   - server_info
@@ -20,12 +19,15 @@ tools:
   - describe_tables
   - query_table
   - sparklogs_guide
+  - fleet_sweep
   - describe_api_operations
   - call_api_read
   - call_api_write
   - call_api_destructive
 
 args:
+  - op
+  - path
   - describe_tool
   - include_instructions
   - include_changes
@@ -168,6 +170,12 @@ cols:
   - meta.device_url
   - meta.device_url_template
   - reported_hostname
+  # find_org_or_device org rows: live devices over the org's subtree.
+  - agents
+  # find_org_or_device agent rows: the operating system as the device reports it.
+  - host_os_product_name
+  - host_os_display_version
+  - host_os_edition_id
   - rows_cached
   - rows_matched
   - rows_returned
@@ -310,10 +318,9 @@ cols:
   - log_events
   - summary.reading_notes
 
-# Resident LQL: query-engine / wire fields the pack field tables do not own.
-# Module paths (win.eventlog.*) come from the library harvest.
-# Each entry must be in scripts/fixtures/lql-live-fields.txt or the pack harvest, and each
-# lql_families prefix must prefix a field in one of them (lint-identifier-tags.mjs checks).
+# Resident LQL: query-engine and wire fields the skills name.
+# Each entry must be in scripts/fixtures/lql-live-fields.txt, and each lql_families prefix
+# must prefix a field there (lint-identifier-tags.mjs checks).
 lql_resident:
   - command_line
   - service_detail
@@ -377,7 +384,6 @@ lql_families:
   - sparklogs.episode
   - sparklogs.epoch
   - sparklogs.inventory
-  - sparklogs.member
   - sparklogs.origin
   - sparklogs.process
   - sparklogs.result
@@ -385,9 +391,20 @@ lql_families:
   - sparklogs.target
   - sparklogs.destination
 
-# Small closed vocabs. Feed ids come from MODULES. Apps from registry.yaml.
-# Reason values from library reasons.md. Extra tokens the docs already use:
+# Small closed vocabs, by the tool field or concept they belong to.
 values:
+  # `sparklogs_guide` `op` values the skills name.
+  guide_ops:
+    - read
+  # `subsource` values: the feed ids the skills name.
+  feeds:
+    - sparklogs.agent.log
+    - sparklogs.agent.vector
+    - sparklogs.device.state
+    - win.defender.eventlog
+    - win.eventlog.application
+    - win.eventlog.security
+    - win.eventlog.system
   kinds:
     - inventory
     - monitor
@@ -460,6 +477,23 @@ values:
     - severity_lowered
   episode_end_reason:
     - no_longer_applicable
+  # sparklogs.data.services[].service_class (fields/topic-services.md).
+  service_class:
+    - backup
+    - edr_av
+    - database
+    - mail
+    - directory
+    - virtualization
+    - profiles
+    - rmm
+    - platform
+    - web_server
+    - vpn
+    - remote_access
+    - printing
+    - siem
+    - licensing
   network_adapter_class:
     - physical
     - not_present

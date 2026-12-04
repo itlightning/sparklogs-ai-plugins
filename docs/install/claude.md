@@ -22,7 +22,7 @@ For Claude Teams and Enterprises, additional configuration is required: [Connect
 
 3. When Claude prompts, sign in to SparkLogs in the browser (OAuth).
 
-4. Try it. Ask a question about a monitored host (the `sparklogs-ask` skill). Ask for a cited report when you want `sparklogs-investigate`. Cause hypotheses: `sparklogs-analyze-cause` after a summary exists.
+4. Try it. Ask a question about a monitored host (the `sparklogs-ask` skill). Ask for a cited report when you want `sparklogs-investigate`. Cause hypotheses: `sparklogs-analyze-cause` after a summary exists. A reviewed report across clients: `sparklogs-fleet-report`.
 
    Follow-up commands (Claude Code namespaces the filename, so these look doubled):
 
@@ -56,16 +56,14 @@ For Claude Teams and Enterprises, additional configuration is required: [Connect
 The plugin package lives at `plugins/claude/sparklogs/` on the
 `dist` branch (the repo's default branch) and contains skills,
 commands, subagents, `.mcp.json`, and plugin metadata. Each skill
-carries the reference corpus it cites under its own `references/`
-tree (`guides/`, `playbooks/`, `themes/`, `feeds/`), so Claude Desktop
-(which mounts only `skills/`) can still resolve those citations. The
-marketplace manifest is at `.claude-plugin/marketplace.json` on the
-same branch.
+carries the files it cites under its own `references/` directory, so
+Claude Desktop (which mounts only `skills/`) can still open them.
+Playbooks and reference material come from the SparkLogs guide, which
+the skills read through the MCP server. The marketplace manifest is at
+`.claude-plugin/marketplace.json` on the same branch.
 
 `.mcp.json` declares `"type": "http"`. Claude drops an MCP server entry
 that has a `url` and no `type`, so that field is not optional.
-Skill markdown cites the corpus with paths relative to that skill's
-`references/` directory.
 
 # Security
 

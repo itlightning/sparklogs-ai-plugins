@@ -16,21 +16,18 @@ import {
   DOCS_URL,
   HOSTS,
   HOST_LAYOUT,
-  MAINTAINER_ONLY,
   METADATA_FILE,
-  THEME_FILES,
   classifySrcPath,
 } from './dist-layout.mjs';
 import {
-  CORPUS_TOPS,
+  listSkillSharedRefs,
   renderSharedMarkdown,
   rewriteArgumentsForCursor,
   rewriteCommandsAsSkillNames,
   rewriteCommandsForCursor,
-  rewriteCorpusForClaude,
-  rewriteCorpusRelative,
+  rewriteSkillSharedRelative,
 } from './host-transforms.mjs';
-import { formatFrontmatter, parseFrontmatter } from './skill-indexes.mjs';
+import { formatFrontmatter, parseFrontmatter } from './frontmatter.mjs';
 
 assertRepoRoot(import.meta);
 
@@ -112,28 +109,19 @@ async function writeText(file, text) {
   await fs.chmod(file, 0o644);
 }
 
-// One markdown pipeline for every shipped file: strip authoring frontmatter and GENERATED markers,
-// then apply the host dialect for corpus citations and command invocations. pkgRel is the file's
-// path inside the rendered package, which is what the corpus rewrite measures against.
+// One markdown pipeline for every shipped file: strip authoring frontmatter and markers, then apply
+// the skill-shared path and the host dialect for command invocations. pkgRel is the file's path
+// inside the rendered package, which is what the skill-shared rewrite measures against.
 function renderMarkdownText(text, srcLabel, host, pkgRel) {
   let out = renderSharedMarkdown(text, srcLabel, { commands: HOST_LAYOUT[host].commands });
-  if (/^skills\/[^/]+\//.test(pkgRel)) {
-    out = rewriteCorpusInSkill(out, pkgRel);
-  } else if (host === 'claude') {
-    out = rewriteCorpusForClaude(out);
+  const skill = pkgRel.match(/^skills\/([^/]+)\//);
+  if (skill) {
+    out = rewriteSkillSharedRelative(out, path.posix.dirname(pkgRel), `skills/${skill[1]}/references`);
   }
   if (host === 'cursor') out = rewriteCommandsForCursor(out);
   else if (host !== 'claude') out = rewriteCommandsAsSkillNames(out);
   if (host === 'cursor' && pkgRel.startsWith('commands/')) out = rewriteArgumentsForCursor(out);
   return out;
-}
-
-// Skill markdown cites the corpus relative to references/ under that skill. Commands, agents, and
-// package-root guides on Claude still use ${CLAUDE_PLUGIN_ROOT}.
-function rewriteCorpusInSkill(text, pkgRel) {
-  const match = pkgRel.match(/^skills\/([^/]+)\//);
-  if (!match) return text;
-  return rewriteCorpusRelative(text, path.posix.dirname(pkgRel), `skills/${match[1]}/references`);
 }
 
 // Commands are the one tree whose frontmatter differs by host: Claude reads description and
@@ -170,16 +158,15 @@ async function renderTreeVerbatim(srcDir, out, relDir) {
   }
 }
 
-async function renderTree(srcDir, base, pkgDir, host, skip = new Set()) {
+async function renderTree(srcDir, base, pkgDir, host) {
   const entries = await fs.readdir(srcDir, { withFileTypes: true });
   await fs.mkdir(path.join(base, pkgDir), { recursive: true });
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (skip.has(entry.name)) continue;
     const from = path.join(srcDir, entry.name);
     const pkgRel = pkgDir ? `${pkgDir}/${entry.name}` : entry.name;
     const to = path.join(base, pkgRel);
     if ((await fs.stat(from)).isDirectory()) {
-      await renderTree(from, base, pkgRel, host, skip);
+      await renderTree(from, base, pkgRel, host);
     } else if (entry.name.endsWith('.md')) {
       await writeText(to, renderMarkdownText(await fs.readFile(from, 'utf8'), from, host, pkgRel));
     } else {
@@ -421,29 +408,49 @@ async function copyAssets(base) {
   }
 }
 
+async function markdownFilesUnder(dir) {
+  const out = [];
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...await markdownFilesUnder(full));
+    else if (entry.name.endsWith('.md')) out.push(full);
+  }
+  return out;
+}
+
+// The src/skill-shared/ files a skill cites, directly or through another skill-shared file it cites.
+async function skillSharedFilesCited(skillDir) {
+  const seen = new Set();
+  const queue = [];
+  for (const file of await markdownFilesUnder(skillDir)) {
+    queue.push(...listSkillSharedRefs(await fs.readFile(file, 'utf8')));
+  }
+  while (queue.length > 0) {
+    const ref = queue.shift();
+    if (seen.has(ref)) continue;
+    seen.add(ref);
+    const src = path.join(ROOT, 'src', ref);
+    if (!ref.endsWith('.md') || !await exists(src)) throw new Error(`${skillDir} cites ${ref}, which is not a file in src/`);
+    queue.push(...listSkillSharedRefs(await fs.readFile(src, 'utf8')));
+  }
+  return [...seen].sort();
+}
+
 async function renderSkills(base, host) {
   const skillsDir = path.join(ROOT, 'src', 'skills');
   await renderTree(skillsDir, base, 'skills', host);
-  // Corpus lives inside each skill for hosts that load a skill directory in isolation. Copies, not
-  // links: the rendered-package validator rejects symlinks, and several hosts refuse to follow them.
+  // Each skill carries the skill-shared files it cites, for hosts that load a skill directory in
+  // isolation. Copies, not links: the rendered-package validator rejects symlinks, and several hosts
+  // refuse to follow them.
   const skills = (await fs.readdir(skillsDir, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
     .sort();
-  // A skill whose SKILL.md cites no corpus path (feedback) gets no copy: each copy is the whole
-  // corpus, and the package size cap counts every one.
-  const citesCorpus = new RegExp(`(?:^|[\\s(\`/])(?:${CORPUS_TOPS.join('|')})/`, 'm');
   for (const skill of skills) {
-    const skillMd = await fs.readFile(path.join(skillsDir, skill, 'SKILL.md'), 'utf8');
-    if (!citesCorpus.test(skillMd)) continue;
-    for (const top of CORPUS_TOPS) {
-      await renderTree(
-        path.join(ROOT, 'src', top),
-        base,
-        `skills/${skill}/references/${top}`,
-        host,
-        MAINTAINER_ONLY,
-      );
+    for (const ref of await skillSharedFilesCited(path.join(skillsDir, skill))) {
+      const from = path.join(ROOT, 'src', ref);
+      const pkgRel = `skills/${skill}/references/${ref}`;
+      await writeText(path.join(base, pkgRel), renderMarkdownText(await fs.readFile(from, 'utf8'), from, host, pkgRel));
     }
   }
 }
@@ -455,7 +462,7 @@ async function renderHost(host, out, metadata, version) {
   await fs.mkdir(base, { recursive: true });
   await renderSkills(base, host);
   for (const top of layout.trees) {
-    await renderTree(path.join(ROOT, 'src', top), base, top, host, MAINTAINER_ONLY);
+    await renderTree(path.join(ROOT, 'src', top), base, top, host);
   }
   if (layout.commands) await renderCommands(base, host);
   await copyAssets(base);
@@ -501,11 +508,6 @@ async function main() {
   const metadata = JSON.parse(await fs.readFile(path.join(ROOT, METADATA_FILE), 'utf8'));
   if (metadata.version) throw new Error(`${METADATA_FILE} must not contain a version field`);
   await assertSrcInList();
-  for (const theme of THEME_FILES) {
-    if (!await exists(path.join(ROOT, 'src', 'themes', theme))) {
-      throw new Error(`Missing theme stub: src/themes/${theme}`);
-    }
-  }
   await safeRmGenerated(out);
   await fs.mkdir(out, { recursive: true });
   const readme = await distRootReadme(args.version ?? UNRELEASED_README_VERSION);

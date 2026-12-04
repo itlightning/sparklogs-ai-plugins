@@ -7,10 +7,11 @@ The plugin gives your AI assistant a SparkLogs workflow:
 - `sparklogs-ask`: answer what happened, or what the device/fleet looks like, from logs and health/state. Default door.
 - `sparklogs-investigate` gathers evidence into a cited system-condition summary.
 - `sparklogs-analyze-cause` is an explicit second step that turns prior findings into candidate hypotheses with confirm/refute steps.
+- `sparklogs-fleet-report` sweeps the fleet, investigates what stands out, reviews each finding and writes a report for email or chat. Tailor it in plain words, such as "security only" or "skip workstations".
 - A `sparklogs-summary` command re-renders an existing investigation summary for ticket updates or customer communication.
 - A `sparklogs-explain` command walks the evidence behind a specific claim or finding.
 
-Ask, investigate, and analyze-cause are skills (plain language works). Command invocation for the two follow-ups differs by host: Claude Code namespaces them as `/sparklogs:sparklogs-explain` and `/sparklogs:sparklogs-summary` (Desktop's picker shows `sparklogs-explain` / `sparklogs-summary` because it has no marketplace namespace). Cursor invokes `/sparklogs-explain` and `/sparklogs-summary`. Codex and the generic Agent Plugins package ship no commands, so you name the workflow instead of typing one.
+Ask, investigate, analyze-cause, and fleet-report are skills (plain language works). Command invocation for the two follow-ups differs by host: Claude Code namespaces them as `/sparklogs:sparklogs-explain` and `/sparklogs:sparklogs-summary` (Desktop's picker shows `sparklogs-explain` / `sparklogs-summary` because it has no marketplace namespace). Cursor invokes `/sparklogs-explain` and `/sparklogs-summary`. Codex and the generic Agent Plugins package ship no commands, so you name the workflow instead of typing one.
 
 ## Why MSPs Should Care
 
@@ -28,12 +29,15 @@ SparkLogs plugins are available for Claude, Codex, and Cursor. All three install
 
 Each package carries only what its host documents:
 
-| Package | Skills | Commands | Subagents | Rules | MCP config | Reference corpus |
-|---|---|---|---|---|---|---|
-| `plugins/claude/sparklogs` | yes | yes | yes | no | `.mcp.json` | at the package root, cited through `${CLAUDE_PLUGIN_ROOT}` |
-| `plugins/cursor/sparklogs` | yes | yes | yes | yes | `mcp.json` | inside each skill's `references/` |
-| `plugins/codex/sparklogs` | yes | no | no | no | `.mcp.json` | inside each skill's `references/` |
-| `plugins/generic/sparklogs` | yes | no | no | no | `mcp.json` | inside each skill's `references/` |
+| Package | Skills | Commands | Subagents | Rules | MCP config |
+|---|---|---|---|---|---|
+| `plugins/claude/sparklogs` | yes | yes | yes | no | `.mcp.json` |
+| `plugins/cursor/sparklogs` | yes | yes | yes | yes | `mcp.json` |
+| `plugins/codex/sparklogs` | yes | no | no | no | `.mcp.json` |
+| `plugins/generic/sparklogs` | yes | no | no | no | `mcp.json` |
+
+Playbooks and reference material live in the SparkLogs guide, outside the packages.
+The skills cite them by guide path, such as `playbooks/slow-logon.md`, and read them through the MCP server's `sparklogs_guide` tool.
 
 ## Install And Update
 

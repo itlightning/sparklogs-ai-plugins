@@ -13,4 +13,6 @@ SparkLogs is the query and analysis layer for what happened on a system and what
 
 `sparklogs-analyze-cause` gives candidate cause hypotheses, only after a factual summary exists. `/sparklogs:sparklogs-summary` refreshes an existing report; `/sparklogs:sparklogs-explain` walks a specific finding back to its evidence.
 
+**Fleet report: `sparklogs-fleet-report`.** The user wants a report of what needs attention across clients or the whole fleet, once or on a schedule.
+
 **When the user wants to send us feedback:** `sparklogs-feedback`. Consent on the exact text before anything is sent.
