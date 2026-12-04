@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision b6624169d10f. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision e49d01e0f909. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -90,8 +90,8 @@ A cause is stronger when the same events are missing from healthy devices and
 present on others with the problem, so say which devices you compared. Compare
 like with like: find_org_or_device takes host_classes and host_roles. The same
 comparison shows how far a real problem reaches. Compare with the device's own
-past too: what is new since before the problem counts for more. Other
-organizations belong to other clients or teams, so query them only if asked.
+past too: what is new since before the problem counts for more. Query only the
+organizations the question names, unless asked to look wider.
 
 When a search finds nothing, name the devices and the window you read. A time
 given without a zone (3 pm Thursday) could be the device's local time, the
@@ -129,9 +129,9 @@ say how many it covered.
 
 ## Concepts
 
-- Org: a node in a tree, typically one per MSP end-client. A query on an org
-  includes its sub-orgs unless include_sub_orgs is false. rmm_client_id and
-  psa_client_id link it to the RMM and PSA when set.
+- Org: a node in a tree, often one business or site. A query on an org includes
+  its sub-orgs unless include_sub_orgs is false. rmm_client_id and psa_client_id
+  link it to the RMM and PSA when set.
 - Agent: one device running the SparkLogs Agent, which curates and ships its
   data. One source in the normal case.
 - Source: named origin of events (the source field): an agent's hostname, or a
