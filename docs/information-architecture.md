@@ -16,7 +16,7 @@ Load what you need. Do not dump a folder.
 |---|---|---|
 | 0-ask | `skills/sparklogs-ask/SKILL.md` | Default. Conversation with the data. May go deep. No report template. |
 | 0-investigate | `skills/sparklogs-investigate/SKILL.md` | User asked for a full investigation or accepted the offer. Written cited summary. |
-| 0-fleet-report | `skills/sparklogs-fleet-report/SKILL.md` | User asked for a fleet report. Reads `guides/fleet-report.md` and `guides/fleet-report-templates.md` from the guide. |
+| 0-fleet-report | `skills/sparklogs-fleet-report/SKILL.md` | User asked for a fleet report. Reads `guides/fleet-report.md` from the guide, which names the format entry `guides/fleet-report-format.md`. |
 | 1a | `playbooks/<name>.md` (guide) | Symptom recipe. Ask may open it as a recipe. Investigate walks it. Index: `playbooks/playbooks.md`. |
 | 1b | `themes/<name>.md` (guide) | Domain (feeds that join) without a canned playbook, or the playbook pointed here. |
 | 2 | `feeds/<id>/<artifact>.md` (guide) | After a `subsource` or theme pointer. README, then the artifact you need. |

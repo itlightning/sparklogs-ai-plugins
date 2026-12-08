@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision e49d01e0f909. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision f1781a4b9ef4. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -12,7 +12,8 @@ problem began.
 
 Start with find_org_or_device, which finds the organization or device named and
 returns the query_scope data tools take. The scope is an organization, so for
-one device, add its id as agent_ids.
+one device, add its id as agent_ids. For the whole fleet, query_scope is
+{"all_orgs": true}.
 
 For a question about one device, an engineer wants the big picture first: what
 is open, what changed, how the machine is built and how it has performed.
@@ -44,10 +45,10 @@ describe_event_patterns with pattern_hashes returns affected_senders, how many
 agents and ingest keys logged each pattern. The organization's
 find_org_or_device row has both totals. Present a likely cause as your analysis.
 
-For a fleet report or a broad review, start with fleet_sweep. For a narrow fleet
-question, query_device_health with no view lists graded conditions across
-devices, worst first. Then describe_event_patterns with min_severity shows the
-problems SparkLogs has not graded. Report both.
+For a fleet report or broad review, first read guides/fleet-report.md with
+sparklogs_guide and follow its principles: fleet_sweep, then refine_query_result
+on its stored sets, then scoped tools. For a narrow fleet question,
+instructions/fleet in sparklogs_guide names the call.
 
 Only a device's agent can say whether collection was complete: its
 find_org_or_device row has collection_status and agent_complete_through.
@@ -107,25 +108,39 @@ when a cause may lie there.
 
 ## Across a fleet
 
-Across a fleet the same two kinds of evidence apply, curated and uncurated.
-query_device_health with no view lists conditions and occurrences across
-devices, worst first, and group_by_reason=true gives one row per reason code
-with affected_agents, so a problem on many devices stands apart from one on a
-single device. describe_event_patterns over the same scope lists message
-patterns with affected_senders, the agents and ingest keys that log each. For
-performance, view=fleet_performance with group_by=device ranks devices on one
-reading against the fleet median, and view=fleet_processes ranks programs across
-devices.
+For a fleet report or a broad review of many devices, read
+guides/fleet-report.md with sparklogs_guide before the first data call, and
+follow its principles. It is the method, including how to judge what you find.
+The calls run in this order:
+- fleet_sweep, with query_scope {"all_orgs": true} or the organizations asked
+  about.
+- refine_query_result on the result sets the sweep stores. A refine reads no new
+  data.
+- Scoped tools on the devices that need a closer look.
 
-Rank what you find by severity and by how many devices have it. Event count
-misleads, because one device can repeat a routine message thousands of times. A
-finding on one device of many is probably local to that device. A finding that
-began on many devices at about the same time suggests something they share, such
-as an update, a policy or a product, so check what they have in common. A
-problem that began recently counts for more than one that has been there for
-months. Before you report a finding, analyze the events behind it on one
-affected device. A hunt sees only the devices that sent data in the window, so
-say how many it covered.
+For a narrow question across many devices, one call usually answers it:
+- Graded conditions and occurrences across devices, worst first:
+  query_device_health with no view.
+- How many devices have each reason code: query_device_health with
+  group_by_reason=true (affected_agents).
+- Problems SparkLogs has not graded, and how many devices log each:
+  describe_event_patterns with min_severity (affected_senders).
+- Which reason codes, devices or streams carry the errors, and when:
+  summarize_events_by_severity with group_by and bucket.
+- How often an exact filter matches, and on which devices:
+  count_events_matching_filter with group_by agent_id.
+- How a performance reading spreads across devices, and which devices stand out:
+  query_device_health view=fleet_performance, with group_by=device for the
+  devices.
+- Which programs use the most CPU, memory or I/O across devices:
+  query_device_health view=fleet_processes.
+- What the devices run now, such as services or installed programs:
+  query_device_health view=latest_state with topics.
+- Which devices have collection problems: find_org_or_device with
+  unhealthy_collection_only.
+
+A read across devices sees only the devices that sent data in the window, so say
+how many it covered.
 
 ## Concepts
 
@@ -323,6 +338,7 @@ it. A search covers both collections, investigation (written for you) and docs
 
 Good starting points, each written as the op and its argument:
 
+read guides/fleet-report.md (fleet report method)
 outline guides/lql-reference.md (query syntax)
 read fields/INDEX.md (field families and state topics, one page each)
 search <reason code or symptom> (reason codes and playbooks)
