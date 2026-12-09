@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision 73149753aa7d. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision c26d463f5227. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -290,6 +290,7 @@ Reading a result:
   it with col="".
 - Times render as RFC 3339. A 15 or 16 digit integer left inside a JSON value is
   possibly a time in microseconds since 1970, UTC, that was not recognized.
+  summary.time_span_weekdays gives the window's UTC weekdays.
 - Fields named *_bytes are raw bytes. Report memory and disk sizes 1024-based
   with Windows labels (KB, MB, GB: 1 GB = 2^30 bytes) and network throughput in
   Mbit/s (10^6 bits), matching the SparkLogs app.
