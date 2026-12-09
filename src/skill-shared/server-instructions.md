@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision 6c56f8756d7a. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision 73149753aa7d. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -55,7 +55,7 @@ find_org_or_device row has collection_status and agent_complete_through.
 
 Before you say nothing was found, check that your window covers the time in
 question and no rows were left out. Give each fact its time and the link from
-meta, so the engineer can check it.
+meta, if any, so the engineer can check it.
 
 sparklogs_guide has playbooks for common tickets, reason codes, query syntax,
 field schemas and full product docs. Search it, then read the entry a hit names,

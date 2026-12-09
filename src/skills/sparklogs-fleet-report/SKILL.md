@@ -1,6 +1,6 @@
 ---
 name: sparklogs-fleet-report
-description: Reviewed report of what needs attention across an MSP's fleet, from SparkLogs logs and device health. Sweeps the fleet, follows up what stands out, has the findings checked in a fresh context, and writes an email-ready HTML or Markdown report. Use when the user asks for a fleet report, a daily or weekly review of all clients, or what needs attention across clients or devices.
+description: Investigates what needs a person across an MSP's fleet from SparkLogs logs and device health, has the findings checked in a fresh context, and hands them over as an email-ready HTML or Markdown report. Use when the user asks for a fleet report, a daily or weekly review of all clients, or what needs attention across clients or devices.
 ---
 
 # SparkLogs Fleet Report
@@ -8,7 +8,7 @@ description: Reviewed report of what needs attention across an MSP's fleet, from
 First, before any other step: check that the SparkLogs server instructions you were given end with the line "End of SparkLogs instructions."
 If they do not, call `server_info` (tool) with empty arguments and read the whole result.
 
-Then write the report by the method in `guides/fleet-report.md`, an entry in the SparkLogs guide.
+Then investigate the fleet by the method in `guides/fleet-report.md`, an entry in the SparkLogs guide.
 Read it whole by calling `sparklogs_guide` (tool) with `op` (arg) set to `read` (value) and `path` (arg) set to `guides/fleet-report.md`, and follow it.
 It tells you when to read the output format entry, `guides/fleet-report-format.md`.
 
