@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision 90f83d35c1ca. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision 6c56f8756d7a. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -110,8 +110,12 @@ when a cause may lie there.
 
 For a fleet report or a broad review of many devices, read
 guides/fleet-report.md with sparklogs_guide before the first data call, and
-follow its principles. It is the method, including how to judge what you find.
-The calls run in this order:
+follow its principles. It holds what trial would otherwise teach: what the
+sweep's result sets contain, the questions that have found real problems, the
+readings that have misled, and how an MSP decides what deserves a person's time.
+The rest of the guide has each reason code's entry (what it means, what to
+check, how it ends) and playbooks for common tickets. Judge with these, your own
+knowledge and any other tool you can reach. The calls run in this order:
 - fleet_sweep, with query_scope {"all_orgs": true} or the organizations asked
   about.
 - refine_query_result on the result sets the sweep stores. A refine reads no new
