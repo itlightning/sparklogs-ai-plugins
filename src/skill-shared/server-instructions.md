@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision f1781a4b9ef4. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision 90f83d35c1ca. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -219,9 +219,8 @@ sparklogs.class is RECOVERED or ENDED has closed. A row with clearing_since is
 on its way to closing, so say since when and about how long until it closes
 (closes_in_about). A condition that began before the window appears only if it
 logged an event inside the window, so widen the window when a known long-running
-problem is missing. On group_by_reason rows, first_observed_at is the time of
-the earliest event inside your window, which can be later than the problem's
-start.
+problem is missing. On group_by_reason rows, first_event_at is the time of the
+earliest event inside your window, which can be later than the problem's start.
 
 ## Feeds and missed events
 
@@ -296,14 +295,18 @@ Reading a result:
 Filters. LQL, the Lightning Query Language, filters events by field. An
 expression is usually field, operator, value. Combine expressions with AND and
 OR, and group them with parentheses. The = operator matches the whole value and
-: matches a word within it. Outside quotes, * and ? are wildcards, so message:
-*fail* also matches failed. Inside double quotes they are literal characters.
+: matches a word within it, ignoring case, so message: fail does not match
+failed. Words are split at spaces and punctuation, the underscore included.
+Outside quotes, * and ? are wildcards, so message: *fail* matches any part of
+the value, failed included. Inside double quotes they are literal characters.
 For source only, = is case sensitive. A list in parentheses matches any of its
-values: whole values after = or in, and words after the : operator. field! tests
-that a field is present. A field inside a list of objects needs the item form,
-path[](a=1 AND b=2), which binds both terms to one item. A filter that matches
-nothing returns zero rows, which read like a clean result. summary.filter_hints
-sometimes says why, and its absence does not clear the filter.
+values: whole values after = or in, and words after the : operator. A refine of
+a stored result, summarize_events_by_severity and query_table on most tables but
+logs match any part of the value instead. field! tests that a field is present.
+A field inside a list of objects needs the item form, path[](a=1 AND b=2), which
+binds both terms to one item. A filter that matches nothing returns zero rows,
+which read like a clean result. summary.filter_hints sometimes says why, and its
+absence does not clear the filter.
 
 Examples (one expression per line):
 pattern_hash = "ab_0123456789abcdef"
