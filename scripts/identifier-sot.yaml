@@ -62,7 +62,7 @@ args:
   - kinds
   - limit
   - lql
-  - metric
+  - metrics
   - min_severity
   - offset
   - order_by

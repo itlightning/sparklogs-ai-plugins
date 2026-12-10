@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision e7dfae34fb3c. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision c26d463f5227. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -12,7 +12,8 @@ problem began.
 
 Start with find_org_or_device, which finds the organization or device named and
 returns the query_scope data tools take. The scope is an organization, so for
-one device, add its id as agent_ids.
+one device, add its id as agent_ids. For the whole fleet, query_scope is
+{"all_orgs": true}.
 
 For a question about one device, an engineer wants the big picture first: what
 is open, what changed, how the machine is built and how it has performed.
@@ -44,17 +45,17 @@ describe_event_patterns with pattern_hashes returns affected_senders, how many
 agents and ingest keys logged each pattern. The organization's
 find_org_or_device row has both totals. Present a likely cause as your analysis.
 
-For a fleet question, query_device_health with no view lists graded conditions
-across devices over a window of days, worst first. Then describe_event_patterns
-over the same scope with min_severity shows the problems SparkLogs has not
-graded. Report both.
+For a fleet report or broad review, first read guides/fleet-report.md with
+sparklogs_guide and follow its principles: fleet_sweep, then refine_query_result
+on its stored sets, then scoped tools. For a narrow fleet question,
+instructions/fleet in sparklogs_guide names the call.
 
 Only a device's agent can say whether collection was complete: its
 find_org_or_device row has collection_status and agent_complete_through.
 
 Before you say nothing was found, check that your window covers the time in
 question and no rows were left out. Give each fact its time and the link from
-meta, so the engineer can check it.
+meta, if any, so the engineer can check it.
 
 sparklogs_guide has playbooks for common tickets, reason codes, query syntax,
 field schemas and full product docs. Search it, then read the entry a hit names,
@@ -90,8 +91,8 @@ A cause is stronger when the same events are missing from healthy devices and
 present on others with the problem, so say which devices you compared. Compare
 like with like: find_org_or_device takes host_classes and host_roles. The same
 comparison shows how far a real problem reaches. Compare with the device's own
-past too: what is new since before the problem counts for more. Other
-organizations belong to other clients or teams, so query them only if asked.
+past too: what is new since before the problem counts for more. Query only the
+organizations the question names, unless asked to look wider.
 
 When a search finds nothing, name the devices and the window you read. A time
 given without a zone (3 pm Thursday) could be the device's local time, the
@@ -107,31 +108,49 @@ when a cause may lie there.
 
 ## Across a fleet
 
-Across a fleet the same two kinds of evidence apply, curated and uncurated.
-query_device_health with no view lists conditions and occurrences across
-devices, worst first, and group_by_reason=true gives one row per reason code
-with affected_agents, so a problem on many devices stands apart from one on a
-single device. describe_event_patterns over the same scope lists message
-patterns with affected_senders, the agents and ingest keys that log each. For
-performance, view=fleet_performance with group_by=device ranks devices on one
-reading against the fleet median, and view=fleet_processes ranks programs across
-devices.
+For a fleet report or a broad review of many devices, read
+guides/fleet-report.md with sparklogs_guide before the first data call, and
+follow its principles. It holds what trial would otherwise teach: what the
+sweep's result sets contain, the questions that have found real problems, the
+readings that have misled, and how an MSP decides what deserves a person's time.
+The rest of the guide has each reason code's entry (what it means, what to
+check, how it ends) and playbooks for common tickets. Judge with these, your own
+knowledge and any other tool you can reach. The calls run in this order:
+- fleet_sweep, with query_scope {"all_orgs": true} or the organizations asked
+  about.
+- refine_query_result on the result sets the sweep stores. A refine reads no new
+  data.
+- Scoped tools on the devices that need a closer look.
 
-Rank what you find by severity and by how many devices have it. Event count
-misleads, because one device can repeat a routine message thousands of times. A
-finding on one device of many is probably local to that device. A finding that
-began on many devices at about the same time suggests something they share, such
-as an update, a policy or a product, so check what they have in common. A
-problem that began recently counts for more than one that has been there for
-months. Before you report a finding, analyze the events behind it on one
-affected device. A hunt sees only the devices that sent data in the window, so
-say how many it covered.
+For a narrow question across many devices, one call usually answers it:
+- Graded conditions and occurrences across devices, worst first:
+  query_device_health with no view.
+- How many devices have each reason code: query_device_health with
+  group_by_reason=true (affected_agents).
+- Problems SparkLogs has not graded, and how many devices log each:
+  describe_event_patterns with min_severity (affected_senders).
+- Which reason codes, devices or streams carry the errors, and when:
+  summarize_events_by_severity with group_by and bucket.
+- How often an exact filter matches, and on which devices:
+  count_events_matching_filter with group_by agent_id.
+- How a performance reading spreads across devices, and which devices stand out:
+  query_device_health view=fleet_performance, with group_by=device for the
+  devices.
+- Which programs use the most CPU, memory or I/O across devices:
+  query_device_health view=fleet_processes.
+- What the devices run now, such as services or installed programs:
+  query_device_health view=latest_state with topics.
+- Which devices have collection problems: find_org_or_device with
+  unhealthy_collection_only.
+
+A read across devices sees only the devices that sent data in the window, so say
+how many it covered.
 
 ## Concepts
 
-- Org: a node in a tree, typically one per MSP end-client. A query on an org
-  includes its sub-orgs unless include_sub_orgs is false. rmm_client_id and
-  psa_client_id link it to the RMM and PSA when set.
+- Org: a node in a tree, often one business or site. A query on an org includes
+  its sub-orgs unless include_sub_orgs is false. rmm_client_id and psa_client_id
+  link it to the RMM and PSA when set.
 - Agent: one device running the SparkLogs Agent, which curates and ships its
   data. One source in the normal case.
 - Source: named origin of events (the source field): an agent's hostname, or a
@@ -180,7 +199,7 @@ deeper only while the answer is still open:
     reads like a problem and is a known false positive.
   - service: the kind of ticket, the same across vendors (backup, patching,
     auth, storage, ...).
-  - app: the product, such as windows_defender.
+  - app: the product, such as microsoft_defender_antivirus.
   - subsource: the stream. origin is the raw channel or file path behind it, and
     on file logs filename is the path on disk.
   - provider_name: on Windows event logs, the component or product that wrote
@@ -204,9 +223,8 @@ sparklogs.class is RECOVERED or ENDED has closed. A row with clearing_since is
 on its way to closing, so say since when and about how long until it closes
 (closes_in_about). A condition that began before the window appears only if it
 logged an event inside the window, so widen the window when a known long-running
-problem is missing. On group_by_reason rows, first_observed_at is the time of
-the earliest event inside your window, which can be later than the problem's
-start.
+problem is missing. On group_by_reason rows, first_event_at is the time of the
+earliest event inside your window, which can be later than the problem's start.
 
 ## Feeds and missed events
 
@@ -215,9 +233,12 @@ the health of each. summary.feed_health, on find_org_or_device and list_sources,
 carries one line per device. A feed's report needs no confirmation from event
 counts, and counts cannot replace it: a low count is not an outage. A feed that
 has not reported is unknown. agent_complete_through is the time up to which a
-device's data is complete, the earliest across its active feeds. Ingest keys and
-agents with no feed report carry no agent_complete_through. A key shows what
-arrived, and an agent also shows what should have arrived.
+device's data is complete, the earliest across its active feeds.
+delivery_stalled is a delay: data waits on the device, except device state past
+its disk limit, which is dropped. agent_complete_through stays at or before the
+stall's start. Ingest keys and agents with no feed report carry no
+agent_complete_through. A key shows what arrived; an agent also shows what
+should have.
 
 A feed can report missed events: a range of an event log that Windows did not
 supply. This is normal. Mention it only if events from that log in that range
@@ -229,8 +250,9 @@ agent_status says whether the agent is in contact as of its last check-in:
 online, offline when it went quiet without saying why, or stopped,
 system_shutdown or uninstalled when it announced why. collection_status says how
 well its feeds were collecting as of that check-in. Report them as two answers,
-because an offline device can show a healthy last collection. When an agent is
-offline, say that no telemetry has arrived since its last check-in.
+because an offline device can show a healthy last collection. stuck_reason
+delivery_stalled: data waits on the device. When an agent is offline, say that
+no telemetry has arrived since its last check-in.
 
 ## Reading a result
 
@@ -268,6 +290,7 @@ Reading a result:
   it with col="".
 - Times render as RFC 3339. A 15 or 16 digit integer left inside a JSON value is
   possibly a time in microseconds since 1970, UTC, that was not recognized.
+  summary.time_span_weekdays gives the window's UTC weekdays.
 - Fields named *_bytes are raw bytes. Report memory and disk sizes 1024-based
   with Windows labels (KB, MB, GB: 1 GB = 2^30 bytes) and network throughput in
   Mbit/s (10^6 bits), matching the SparkLogs app.
@@ -277,14 +300,18 @@ Reading a result:
 Filters. LQL, the Lightning Query Language, filters events by field. An
 expression is usually field, operator, value. Combine expressions with AND and
 OR, and group them with parentheses. The = operator matches the whole value and
-: matches a word within it. Outside quotes, * and ? are wildcards, so message:
-*fail* also matches failed. Inside double quotes they are literal characters.
+: matches a word within it, ignoring case, so message: fail does not match
+failed. Words are split at spaces and punctuation, the underscore included.
+Outside quotes, * and ? are wildcards, so message: *fail* matches any part of
+the value, failed included. Inside double quotes they are literal characters.
 For source only, = is case sensitive. A list in parentheses matches any of its
-values: whole values after = or in, and words after the : operator. field! tests
-that a field is present. A field inside a list of objects needs the item form,
-path[](a=1 AND b=2), which binds both terms to one item. A filter that matches
-nothing returns zero rows, which read like a clean result. summary.filter_hints
-sometimes says why, and its absence does not clear the filter.
+values: whole values after = or in, and words after the : operator. A refine of
+a stored result, summarize_events_by_severity and query_table on most tables but
+logs match any part of the value instead. field! tests that a field is present.
+A field inside a list of objects needs the item form, path[](a=1 AND b=2), which
+binds both terms to one item. A filter that matches nothing returns zero rows,
+which read like a clean result. summary.filter_hints sometimes says why, and its
+absence does not clear the filter.
 
 Examples (one expression per line):
 pattern_hash = "ab_0123456789abcdef"
@@ -319,6 +346,7 @@ it. A search covers both collections, investigation (written for you) and docs
 
 Good starting points, each written as the op and its argument:
 
+read guides/fleet-report.md (fleet report method)
 outline guides/lql-reference.md (query syntax)
 read fields/INDEX.md (field families and state topics, one page each)
 search <reason code or symptom> (reason codes and playbooks)
@@ -326,3 +354,13 @@ read guides/category-classes.md heading=Severity (what each severity means)
 index path=playbooks/ (every playbook)
 search collection=docs <code as 0x and eight hex digits> (Windows codes)
 read docs/api/concepts.md (REST API concepts)
+
+## How to speak
+
+- Engineers are very busy. If your response will be longer than a few
+  paragraphs, start with the "bottom line" in one sentence and end with a TL;DR
+  section, readable in less than 30 seconds, that stands on its own: the "so
+  what", then the key facts and findings, with enough evidence to credibly
+  justify them. If present, the TL;DR section is possibly the only thing an
+  engineer will read so make it count, and include the most important hyperlink
+  (if any) in that section.
