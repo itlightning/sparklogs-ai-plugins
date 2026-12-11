@@ -3,7 +3,6 @@
 This repository contains public SparkLogs AI plugin content. It must not receive private SparkLogs implementation details.
 
 Read `README.md`, `docs/public-scope.md`, `CONTRIBUTING.md`, and (on the `source` branch) `docs/maintainer-guide.md` before editing.
-Before adding or rewriting `src/playbooks/*.md`, read `docs/playbook-authoring.md`.
 
 Rules:
 
@@ -24,4 +23,6 @@ yarn run validate
 yarn run build
 ```
 
-`make precommit` (or `yarn precommit`) is the fast gate agents run before commit: layout, identifier tags (membership against identifier-sot.yaml and the source-library checkout) and the LQL field vet (every field in ```` ```lql ```` blocks and `(LQL)` spans is in `scripts/fixtures/lql-live-fields.txt`, the pack, or `lql_pedagogical`), stitch check, and `sync-generated --check` (fail-closed if the library is missing or dirty). GitHub CI `yarn validate` still SKIPPED-passes the drift half when the library is absent. After render, `validate-rendered` forbids leftover `(tool)` / `(value)` / `(other)` and requires kept `(arg)` / `(col)` / `(LQL)` in each host pack.
+`make precommit` (or `yarn precommit`) is the fast gate agents run before commit: layout and citation shape, identifier tags (membership against `scripts/identifier-sot.yaml` and the list_fields snapshot) and the LQL field vet (every field in ```` ```lql ```` blocks and `(LQL)` spans is in `scripts/fixtures/lql-live-fields.txt` or `lql_pedagogical`). After render, `validate-rendered` forbids leftover `(tool)` / `(value)` / `(other)` and requires kept `(arg)` / `(col)` / `(LQL)` in each host pack.
+
+Playbooks, themes, guides and the feed and field reference are entries in the SparkLogs guide, not files in this repository. Skills cite them by guide path (`playbooks/slow-logon.md`) and read them through the MCP server's `sparklogs_guide` tool. To suggest a change to that content, send it with the `sparklogs-feedback` skill.

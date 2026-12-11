@@ -8,7 +8,7 @@ Ten principles guide how SparkLogs puts AI to work on that data, and each one ex
 They lead to answers that are accurate, verifiable, clear about their scope, and actionable.
 
 The full statement, with how each principle is met, is at [https://sparklogs.com/docs/it-fleet-intelligence/trust-principles](https://sparklogs.com/docs/it-fleet-intelligence/trust-principles).
-This file says what each principle asks of the plugin's skills, playbooks and subagents.
+This file says what each principle asks of the plugin's skills and subagents.
 
 ## You stay in charge
 
@@ -23,7 +23,8 @@ Before any step that changes a system, ask.
 <a id="Trust-MSPCustomization"></a>
 ### 2. You choose the AI and shape how it works
 
-The skills and playbooks are open source, so a team can read what the AI is told, change it to fit their process, and contribute what they learn.
+The skills are open source, so a team can read what the AI is told, change it to fit their process, and contribute what they learn.
+The playbooks and reference the skills read come from the SparkLogs guide, so new playbooks and reason updates reach your AI without a plugin update.
 
 ## You can check every answer
 

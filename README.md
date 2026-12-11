@@ -12,8 +12,8 @@ Data comes from Windows systems across your fleet through the [SparkLogs Agent](
 
 - Investigate one device end to end: what changed, what failed, and what it means, with every claim tied to the events behind it. See [skills/sparklogs-investigate](plugins/claude/sparklogs/skills/sparklogs-investigate/SKILL.md).
 - Triage the whole fleet: what needs attention today, what is new this week, and who else is affected.
-- Follow guided steps for common MSP situations such as patch failures, slow logon, degraded storage, and VSS writer and shadow-copy problems. See [playbooks](plugins/claude/sparklogs/skills/sparklogs-investigate/references/playbooks/playbooks.md).
-- Read per-feed reference knowledge for Windows Event Log, servicing, and Defender data, so answers cite what an event actually means instead of guessing from an event ID. See [feeds](plugins/claude/sparklogs/skills/sparklogs-investigate/references/feeds).
+- Follow guided steps for common MSP situations such as patch failures, slow logon, degraded storage, and VSS writer and shadow-copy problems, from the playbooks in the SparkLogs guide.
+- Read per-feed reference for Windows Event Log, servicing, and Defender data from the SparkLogs guide, so answers cite what an event means instead of guessing from an event ID.
 - Write ticket-ready summaries, and explain any single finding back to the evidence it came from. See [commands](plugins/claude/sparklogs/commands).
 
 ## Try asking
@@ -57,14 +57,11 @@ Full product documentation: [https://sparklogs.com/docs/it-fleet-intelligence](h
 
 The plugin is mostly readable markdown. Browse it here before you install:
 
-- [Playbooks](plugins/claude/sparklogs/skills/sparklogs-investigate/references/playbooks/playbooks.md): symptom-by-symptom investigation steps.
-- [Skills](plugins/claude/sparklogs/skills): ask, investigate, cause analysis, and feedback workflows.
-- [Guides](plugins/claude/sparklogs/skills/sparklogs-investigate/references/guides): query language, tool selection, scope resolution, feed reference routing.
-- [Feed references](plugins/claude/sparklogs/skills/sparklogs-investigate/references/feeds): fields, enums, and reason codes per data feed.
-- [Themes](plugins/claude/sparklogs/skills/sparklogs-investigate/references/themes): patching, security and audit, endpoint protection, operational events, device health.
+- [Skills](plugins/claude/sparklogs/skills): ask, investigate, cause analysis, fleet report, and feedback workflows.
 - [Subagents](plugins/claude/sparklogs/agents): pattern enumeration and log summarization helpers.
 
-Those links point at the Claude package. Every host package under `plugins/<host>/sparklogs/` carries the same skills and the same reference corpus inside each skill's references tree; commands, subagents, and rules ship only where the host documents them.
+Those links point at the Claude package. Every host package under `plugins/<host>/sparklogs/` carries the same skills; commands, subagents, and rules ship only where the host documents them.
+The playbooks, query language and feed reference that the skills cite are entries in the SparkLogs guide: the skills read them through the MCP server's `sparklogs_guide` tool.
 
 ## Contributing
 
@@ -74,7 +71,7 @@ This branch is generated from the `source` branch, so pull requests land on `sou
 
 ---
 
-Version: 1.12.13
+Version: 1.13.6
 
 License: Apache-2.0, see [LICENSE](LICENSE).
 
