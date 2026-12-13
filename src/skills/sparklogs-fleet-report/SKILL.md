@@ -1,6 +1,6 @@
 ---
 name: sparklogs-fleet-report
-description: Investigates what needs a person across an MSP's fleet from SparkLogs logs and device health, has the findings checked in a fresh context, and hands them over as an email-ready HTML or Markdown report. Use when the user asks for a fleet report, a daily or weekly review of all clients, or what needs attention across clients or devices.
+description: Investigates what needs a person across an MSP's fleet from SparkLogs logs and device health, has the findings checked in a fresh context, and hands them over as an email-ready HTML or Markdown report. Use when the user asks for a fleet report, a daily or weekly review of all clients, or what needs attention across clients or devices, or tells you something later fleet reports should take into account, such as a planned change or a finding to ignore.
 ---
 
 # SparkLogs Fleet Report
@@ -15,14 +15,19 @@ It tells you when to read the output format entry, `guides/fleet-report-format.m
 ## Adjust to the request
 
 Follow the user's instructions over every default.
-Users tailor the report in plain words, for example "security only", "servers only", "only these clients", "critical only" or "Markdown for Teams".
+Users tailor the report in plain words, for example "security only", "servers only", "only these clients", "critical only", "Markdown for Teams", "with a thorough review" or "ultradeep".
 With no instructions, the report covers every client the user can see over the last 7 days.
 
 ## How to run it
 
-- Do the sweep and the follow-up reads yourself, in this conversation.
-- For the review step, start one fresh-context sub-agent when your harness can, give it what the guide's review step lists, wait for it, and apply its corrections. When your harness cannot, review the draft yourself as a separate pass.
+- The guide says who investigates and who reviews, and what changes when the user asks for a thorough review, an ultradeep report or a self-review. Follow it.
 - The report is the run's final output. Do not finish before the review has returned.
+
+## When the user tells you about a finding or their environment
+
+The user may tell you something later fleet reports should take into account, such as "that backup failure is a planned migration", "ignore the old terminal server until it is retired" or "our RMM agent is on every device".
+Read the section "Notes from the user" in `guides/fleet-report-run.md` with `sparklogs_guide` (tool) and record the note as that section says, whether or not a report is being run.
+Then tell the user what the next report will do with it.
 
 ## If the guide cannot be read
 
