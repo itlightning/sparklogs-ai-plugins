@@ -2,7 +2,7 @@
 
 This file is generated from the SparkLogs MCP server's instructions. Do not edit it by hand.
 It is a copy of the instructions the server sends when a client connects, and server_info returns the current text.
-Taken from server revision c26d463f5227. If server_info reports a different revision, the server's text may be newer than this copy.
+Taken from server revision d3dc48a24330. If server_info reports a different revision, the server's text may be newer than this copy.
 
 ## Start here
 
@@ -45,10 +45,10 @@ describe_event_patterns with pattern_hashes returns affected_senders, how many
 agents and ingest keys logged each pattern. The organization's
 find_org_or_device row has both totals. Present a likely cause as your analysis.
 
-For a fleet report or broad review, first read guides/fleet-report.md with
-sparklogs_guide and follow its principles: fleet_sweep, then refine_query_result
-on its stored sets, then scoped tools. For a narrow fleet question,
-instructions/fleet in sparklogs_guide names the call.
+A fleet report or broad review follows guides/fleet-report.md in
+sparklogs_guide, read whole first, step by step: fleet_sweep,
+refine_query_result on its stored sets, scoped tools, judging, review. For a
+narrow fleet question, instructions/fleet in sparklogs_guide names the call.
 
 Only a device's agent can say whether collection was complete: its
 find_org_or_device row has collection_status and agent_complete_through.
@@ -106,16 +106,24 @@ records what its own device's operating system saw. It does not show what
 happened before Windows started or inside a cloud service, so tell the engineer
 when a cause may lie there.
 
+## Reports
+
+A report has a method in sparklogs_guide. A method is steps followed in order,
+read whole before the first data call. Each read says how much remains. Its
+judging and review steps decide what is reported and at what priority. A report
+written without them often rates a problem wrongly. A report that left a step
+out says which one.
+
 ## Across a fleet
 
-For a fleet report or a broad review of many devices, read
-guides/fleet-report.md with sparklogs_guide before the first data call, and
-follow its principles. It holds what trial would otherwise teach: what the
-sweep's result sets contain, the questions that have found real problems, the
-readings that have misled, and how an MSP decides what deserves a person's time.
-The rest of the guide has each reason code's entry (what it means, what to
-check, how it ends) and playbooks for common tickets. Judge with these, your own
-knowledge and any other tool you can reach. The calls run in this order:
+For a fleet report or a broad review of many devices, the method is
+guides/fleet-report.md in sparklogs_guide. It holds what trial would otherwise
+teach: what the sweep's result sets contain, the questions that have found real
+problems, the readings that have misled, and how an MSP decides what deserves a
+person's time. The rest of the guide has each reason code's entry (what it
+means, what to check, how it ends) and playbooks for common tickets. Judge with
+these, your own knowledge and any other tool you can reach. The calls run in
+this order:
 - fleet_sweep, with query_scope {"all_orgs": true} or the organizations asked
   about.
 - refine_query_result on the result sets the sweep stores. A refine reads no new

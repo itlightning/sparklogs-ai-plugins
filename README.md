@@ -71,7 +71,7 @@ This branch is generated from the `source` branch, so pull requests land on `sou
 
 ---
 
-Version: 1.13.6
+Version: 1.13.8
 
 License: Apache-2.0, see [LICENSE](LICENSE).
 
