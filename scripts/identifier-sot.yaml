@@ -697,6 +697,7 @@ values:
     - kernel_crashes
     - lifecycle
     - network_shares
+    - patch_state
     - performance
     - processes
     - services
